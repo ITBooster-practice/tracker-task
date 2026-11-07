@@ -251,12 +251,7 @@ const Sidebar = ({ className, forceOpen, onNavigate }: Props) => {
 					)}
 				</div>
 
-				<SidebarUser
-					teamId={teamId}
-					projectId={projectId}
-					isOpen={isOpen}
-					onNavigate={onNavigate}
-				/>
+				<SidebarUser isOpen={isOpen} />
 			</div>
 		</div>
 	)

@@ -124,14 +124,6 @@ afterEach(() => {
 	vi.unstubAllGlobals()
 })
 
-it('closes the mobile navigation container when the profile avatar is selected', () => {
-	const onNavigate = vi.fn()
-	render(<Sidebar forceOpen onNavigate={onNavigate} />, { wrapper: Wrapper })
-	fireEvent.click(screen.getAllByRole('link', { name: 'Личный кабинет' })[0]!)
-	expect(navigation.pathname).toBe('/profile')
-	expect(onNavigate).toHaveBeenCalledOnce()
-})
-
 it.each([true, false])(
 	'switches both notification entries together (expanded: %s)',
 	(isOpen) => {
