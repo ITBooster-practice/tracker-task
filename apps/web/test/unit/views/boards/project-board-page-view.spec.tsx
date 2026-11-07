@@ -24,7 +24,15 @@ import {
 	useBoardSearchParamsMock,
 } from '@/test/mocks/views/boards/board-history.mock'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -745,9 +753,19 @@ describe('ProjectBoardPageView', () => {
 		)
 		expect(screen.getByRole('heading', { name: 'Реальная доска' })).toBeDefined()
 		expect(screen.getByRole('heading', { name: 'Работа из API' })).toBeDefined()
+		const breadcrumbs = within(screen.getByRole('navigation', { name: 'Хлебные крошки' }))
+		expect(breadcrumbs.getByRole('link', { name: 'Команды' }).getAttribute('href')).toBe(
+			'/teams',
+		)
+		expect(breadcrumbs.getByRole('link', { name: 'Проекты' }).getAttribute('href')).toBe(
+			'/teams/team-1/projects',
+		)
 		expect(
-			screen.getByRole('link', { name: 'Тестовый проект' }).getAttribute('href'),
+			breadcrumbs.getByRole('link', { name: 'Тестовый проект' }).getAttribute('href'),
 		).toBe('/teams/team-1/projects/project-1')
+		expect(breadcrumbs.getByText('Реальная доска').getAttribute('aria-current')).toBe(
+			'page',
+		)
 		expect(screen.getByTestId('board').getAttribute('data-movable')).toBe('true')
 		fireEvent.click(screen.getByText('Задача из API'))
 		expect(detailsState.current).toMatchObject({
@@ -795,6 +813,11 @@ describe('ProjectBoardPageView', () => {
 			{ wrapper: Wrapper },
 		)
 		fireEvent.click(await screen.findByText('Карточка другой доски'))
+		expect(
+			within(screen.getByRole('navigation', { name: 'Хлебные крошки' }))
+				.getByText('Другая доска')
+				.getAttribute('aria-current'),
+		).toBe('page')
 		expect(screen.getByRole('dialog')).toBeDefined()
 		expect(tasksServiceMock.getBoard).toHaveBeenCalledExactlyOnceWith(
 			'team-1',
@@ -812,6 +835,11 @@ describe('ProjectBoardPageView', () => {
 			<ProjectBoardPageView teamId='team-1' projectId='project-1' boardId='board-1' />,
 		)
 		await screen.findByText('Задача из API')
+		const breadcrumbs = within(screen.getByRole('navigation', { name: 'Хлебные крошки' }))
+		expect(breadcrumbs.getByText('Реальная доска').getAttribute('aria-current')).toBe(
+			'page',
+		)
+		expect(breadcrumbs.queryByText('Другая доска')).toBeNull()
 		expect(screen.queryByRole('dialog')).toBeNull()
 	})
 
