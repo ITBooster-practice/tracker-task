@@ -150,7 +150,7 @@ const Sidebar = ({ className, forceOpen, onNavigate }: Props) => {
 						'flex-1 overflow-y-auto py-4',
 						isOpen
 							? 'px-3'
-							: 'px-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+							: 'px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
 					)}
 				>
 					{isOpen ? (

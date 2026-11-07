@@ -56,7 +56,7 @@ export function ChoiceGroupItem({
 				data-slot='choice-group-item'
 				data-tone={tone}
 				className={cn(
-					'group/choice h-auto min-h-9 max-w-full justify-start whitespace-normal border-border bg-transparent px-2 py-1.5 text-left text-sm leading-5 font-normal text-foreground hover:bg-muted/50 hover:text-foreground data-[state=checked]:border-[var(--choice-color)] data-[state=checked]:bg-[color-mix(in_oklab,var(--choice-color)_12%,transparent)] data-[state=checked]:ring-1 data-[state=checked]:ring-[var(--choice-color)] data-[state=checked]:focus-visible:ring-[3px] dark:border-border dark:bg-transparent dark:hover:bg-muted/50 dark:data-[state=checked]:border-[var(--choice-color)] dark:data-[state=checked]:bg-[color-mix(in_oklab,var(--choice-color)_12%,transparent)]',
+					'group/choice h-auto min-h-11 max-w-full justify-start whitespace-normal border-border bg-transparent px-2 py-1.5 text-left text-sm leading-5 font-normal text-foreground hover:bg-muted/50 hover:text-foreground data-[state=checked]:border-[var(--choice-color)] data-[state=checked]:bg-[color-mix(in_oklab,var(--choice-color)_12%,transparent)] data-[state=checked]:ring-1 data-[state=checked]:ring-[var(--choice-color)] data-[state=checked]:focus-visible:ring-[3px] dark:border-border dark:bg-transparent dark:hover:bg-muted/50 dark:data-[state=checked]:border-[var(--choice-color)] dark:data-[state=checked]:bg-[color-mix(in_oklab,var(--choice-color)_12%,transparent)]',
 					tones[tone],
 					className,
 				)}

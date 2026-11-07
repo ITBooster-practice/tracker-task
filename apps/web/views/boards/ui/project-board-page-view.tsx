@@ -471,7 +471,7 @@ function ProjectBoardPage({ teamId, projectId, boardId }: ProjectBoardPageViewPr
 								<Button
 									type='button'
 									variant='outline'
-									className='h-auto min-w-0 max-w-full justify-start gap-2.5 border-border bg-card px-2.5 py-1.5 text-left text-[length:inherit] leading-[inherit] font-semibold tracking-[inherit] shadow-none'
+									className='min-w-0 max-w-full justify-start gap-2.5 border-border bg-card px-2.5 py-0 text-left text-[length:inherit] leading-[inherit] font-semibold tracking-[inherit] shadow-none'
 									title='Переключить доску'
 								>
 									<span className='truncate py-1'>{boardName}</span>
