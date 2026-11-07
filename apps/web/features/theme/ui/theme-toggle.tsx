@@ -1,6 +1,15 @@
 'use client'
 
-import { Button, cn, MoonIcon, SunIcon } from '@repo/ui'
+import {
+	Button,
+	cn,
+	MoonIcon,
+	SunIcon,
+	Tooltip,
+	TooltipContent,
+	TooltipProvider,
+	TooltipTrigger,
+} from '@repo/ui'
 
 import { useThemeStore } from '../model/store'
 
@@ -18,20 +27,31 @@ export const ThemeToggle = ({
 	const toggleTheme = useThemeStore((state) => state.toggleTheme)
 
 	return (
-		<Button
-			type='button'
-			onClick={toggleTheme}
-			variant='outline'
-			size={size}
-			className={className}
-			aria-label='Переключить тему'
-			title='Переключить тему'
-		>
-			<SunIcon
-				aria-hidden='true'
-				className={cn('hidden size-4 dark:block', iconClassName)}
-			/>
-			<MoonIcon aria-hidden='true' className={cn('size-4 dark:hidden', iconClassName)} />
-		</Button>
+		<TooltipProvider delayDuration={500} skipDelayDuration={0}>
+			<Tooltip>
+				<TooltipTrigger asChild>
+					<Button
+						type='button'
+						onClick={toggleTheme}
+						variant='outline'
+						size={size}
+						className={className}
+						aria-label='Переключить тему'
+					>
+						<SunIcon
+							aria-hidden='true'
+							className={cn('hidden size-4 dark:block', iconClassName)}
+						/>
+						<MoonIcon
+							aria-hidden='true'
+							className={cn('size-4 dark:hidden', iconClassName)}
+						/>
+					</Button>
+				</TooltipTrigger>
+				<TooltipContent side='bottom' sideOffset={8}>
+					Переключить тему
+				</TooltipContent>
+			</Tooltip>
+		</TooltipProvider>
 	)
 }
