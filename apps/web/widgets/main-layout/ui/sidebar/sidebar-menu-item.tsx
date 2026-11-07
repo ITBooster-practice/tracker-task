@@ -101,7 +101,7 @@ const SidebarMenuItem = ({
 		link
 	) : (
 		<TooltipProvider>
-			<Tooltip>
+			<Tooltip open={hintOpen} onOpenChange={setHintOpen}>
 				<TooltipTrigger asChild>{link}</TooltipTrigger>
 				<TooltipContent side='right' sideOffset={8}>
 					{title}

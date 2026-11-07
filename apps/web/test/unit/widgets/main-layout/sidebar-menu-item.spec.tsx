@@ -42,6 +42,7 @@ describe('SidebarMenuItem', () => {
 	afterEach(() => {
 		cleanup()
 		vi.unstubAllGlobals()
+		vi.restoreAllMocks()
 	})
 
 	it('рендерит ссылку с правильным href', () => {
@@ -85,6 +86,44 @@ describe('SidebarMenuItem', () => {
 			if (event === 'hover') fireEvent.pointerMove(link, { pointerType: 'mouse' })
 			else fireEvent.focus(link)
 			expect((await screen.findByRole('tooltip')).textContent).toBe('Команды')
+		},
+	)
+	it.each([false, true])(
+		'сохраняет режим Tooltip при смене доступности свёрнутого пункта (disabled: %s)',
+		async (initialDisabled) => {
+			const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+			const onNavigate = vi.fn()
+			const renderItem = (disabled: boolean) => (
+				<SidebarMenuItem
+					{...createItem(
+						disabled
+							? { href: undefined, disabledReason: 'Сначала выберите проект' }
+							: undefined,
+					)}
+					isOpen={false}
+					onNavigate={onNavigate}
+				/>
+			)
+			const { rerender } = render(renderItem(initialDisabled))
+
+			for (const disabled of [!initialDisabled, initialDisabled]) {
+				rerender(renderItem(disabled))
+				const trigger = screen.getByRole(disabled ? 'button' : 'link', {
+					name: 'Команды',
+				})
+				trigger.addEventListener('click', (event) => event.preventDefault(), {
+					once: true,
+				})
+				fireEvent.focus(trigger)
+				expect((await screen.findByRole('tooltip')).textContent).toContain(
+					disabled ? 'Сначала выберите проект' : 'Команды',
+				)
+				fireEvent.click(trigger)
+				fireEvent.blur(trigger)
+			}
+
+			expect(onNavigate).toHaveBeenCalledOnce()
+			expect(warn).not.toHaveBeenCalled()
 		},
 	)
 	it.each([true, false])(
