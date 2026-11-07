@@ -12,14 +12,15 @@ const SidebarToggle = () => {
 
 	return (
 		<Button
-			size='icon-sm'
-			variant='ghost'
+			size='icon'
+			variant='outline'
+			className='size-11'
 			type='button'
 			aria-label='Toggle sidebar'
 			aria-expanded={isOpen}
 			onClick={toggle}
 		>
-			{isOpen ? <SidebarClose /> : <SidebarOpen />}
+			{isOpen ? <SidebarClose className='size-6' /> : <SidebarOpen className='size-6' />}
 		</Button>
 	)
 }

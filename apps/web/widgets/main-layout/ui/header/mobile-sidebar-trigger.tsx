@@ -26,14 +26,14 @@ const MobileSidebarTrigger = ({
 		<Sheet open={isOpen} onOpenChange={setIsOpen}>
 			<SheetTrigger asChild>
 				<Button
-					size='icon-sm'
-					variant='ghost'
+					size='icon'
+					variant='outline'
 					type='button'
-					className={wideNavigation ? 'xl:hidden' : 'md:hidden'}
+					className={`size-11 ${wideNavigation ? 'xl:hidden' : 'md:hidden'}`}
 					aria-label='Открыть sidebar'
 					aria-expanded={isOpen}
 				>
-					<SidebarOpen />
+					<SidebarOpen className='size-6' />
 				</Button>
 			</SheetTrigger>
 

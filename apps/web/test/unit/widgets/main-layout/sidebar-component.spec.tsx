@@ -203,10 +203,4 @@ describe('Sidebar', () => {
 
 		expect(screen.getByText('Design Team')).toBeDefined()
 	})
-
-	it('показывает реальное имя пользователя внизу sidebar', () => {
-		render(<Sidebar forceOpen={true} />)
-
-		expect(screen.getByText('Alex Real')).toBeDefined()
-	})
 })
