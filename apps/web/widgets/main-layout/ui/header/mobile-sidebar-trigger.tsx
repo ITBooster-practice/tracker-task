@@ -6,6 +6,7 @@ import {
 	Button,
 	Sheet,
 	SheetContent,
+	SheetDescription,
 	SheetHeader,
 	SheetTitle,
 	SheetTrigger,
@@ -43,6 +44,9 @@ const MobileSidebarTrigger = ({
 			>
 				<SheetHeader className='sr-only'>
 					<SheetTitle>Навигация</SheetTitle>
+					<SheetDescription>
+						Выбор команды, проекта и переход между разделами приложения.
+					</SheetDescription>
 				</SheetHeader>
 				<Sidebar forceOpen className='w-full' onNavigate={() => setIsOpen(false)} />
 			</SheetContent>
