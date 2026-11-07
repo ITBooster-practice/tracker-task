@@ -6,7 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useThemeStore } from '@/features/theme/model/store'
 import { ThemeToggle } from '@/features/theme/ui/theme-toggle'
 
-vi.mock('@repo/ui', () => ({
+vi.mock('@repo/ui', async () => ({
+	...(await vi.importActual<typeof import('@repo/ui/components/tooltip')>(
+		'@repo/ui/components/tooltip',
+	)),
 	Button: ({
 		children,
 		variant,
