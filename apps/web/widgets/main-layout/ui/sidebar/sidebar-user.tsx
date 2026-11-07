@@ -13,7 +13,7 @@ function SidebarUser({ isOpen }: SidebarUserProps) {
 		<div
 			className={cn(
 				'mt-auto shrink-0 border-t border-sidebar-border py-3',
-				isOpen ? 'px-3' : 'px-1.5',
+				isOpen ? 'px-3' : 'px-0.5',
 			)}
 		>
 			<LogoutButton

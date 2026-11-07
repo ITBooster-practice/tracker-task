@@ -2,6 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Rocket } from 'lucide-react'
 
 import { Button } from './button'
+import { ChoiceGroup, ChoiceGroupItem } from './choice-group'
+import { Input } from './input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select'
 
 const meta = {
 	title: 'Shared/UI/Button',
@@ -87,4 +90,40 @@ export const AsChild: Story = {
 		size: 'default',
 		asChild: true,
 	},
+}
+
+export const StandardControls: Story = {
+	render: () => (
+		<div className='flex w-full max-w-2xl flex-col gap-4'>
+			<div className='flex flex-wrap items-center gap-2'>
+				{(
+					['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'] as const
+				).map((variant) => (
+					<Button key={variant} variant={variant}>
+						{variant}
+					</Button>
+				))}
+				<Button size='icon' aria-label='Запустить'>
+					<Rocket />
+				</Button>
+			</div>
+			<div className='flex flex-wrap items-center gap-2'>
+				<Input className='w-full sm:w-64' aria-label='Поиск' placeholder='Поиск задач' />
+				<Select defaultValue='all'>
+					<SelectTrigger className='w-full sm:w-64' aria-label='Исполнитель'>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectItem value='all'>Все участники</SelectItem>
+						<SelectItem value='unassigned'>Без исполнителя</SelectItem>
+					</SelectContent>
+				</Select>
+			</div>
+			<ChoiceGroup aria-label='Группировка' defaultValue='none'>
+				<ChoiceGroupItem value='none'>Без группировки</ChoiceGroupItem>
+				<ChoiceGroupItem value='priority'>По приоритету</ChoiceGroupItem>
+				<ChoiceGroupItem value='assignee'>По исполнителю</ChoiceGroupItem>
+			</ChoiceGroup>
+		</div>
+	),
 }
