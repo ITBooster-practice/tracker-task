@@ -155,7 +155,7 @@ const Sidebar = ({ className, forceOpen, onNavigate }: Props) => {
 				>
 					{isOpen ? (
 						<div className='space-y-5'>
-							<div className='space-y-2'>
+							<div className='space-y-3'>
 								<SidebarSelector
 									label='Команда'
 									loading={teamsLoading}

@@ -153,57 +153,58 @@ function SidebarSelector({
 
 	if (isEmpty || disabled) {
 		return (
-			<div
-				aria-busy={loading}
-				className='h-14 w-full rounded-[var(--radius-control)] border border-sidebar-border px-3 py-2'
-			>
-				<div className='text-xs font-medium text-muted-foreground'>{label}</div>
-				<div className='truncate pt-0.5 text-sm text-muted-foreground'>
-					{disabled ? (placeholder ?? '—') : value || unavailableLabel}
+			<div aria-busy={loading} className='flex w-full flex-col gap-1.5'>
+				<div className='text-xs font-medium leading-4 text-muted-foreground'>{label}</div>
+				<div className='flex h-11 items-center rounded-[var(--radius-control)] border border-sidebar-border px-3 text-sm font-medium leading-5 text-muted-foreground'>
+					<span className='truncate'>
+						{disabled ? (placeholder ?? '—') : value || unavailableLabel}
+					</span>
 				</div>
 			</div>
 		)
 	}
 
 	return (
-		<DropdownMenu key='expanded' modal={false}>
-			<DropdownMenuTrigger asChild>
-				<button
-					aria-label={`${label}: ${value || placeholder}`}
-					className='h-14 w-full cursor-pointer rounded-[var(--radius-control)] border border-sidebar-border px-3 py-2 text-left transition-colors hover:bg-sidebar-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[state=open]:border-sidebar-primary/40 data-[state=open]:bg-sidebar-accent/20'
-				>
-					<div className='text-xs font-medium text-muted-foreground'>{label}</div>
-					<div className='flex items-center justify-between gap-2 pt-0.5'>
+		<div className='flex w-full flex-col gap-1.5'>
+			<div className='text-xs font-medium leading-4 text-muted-foreground'>{label}</div>
+			<DropdownMenu key='expanded' modal={false}>
+				<DropdownMenuTrigger asChild>
+					<Button
+						type='button'
+						variant='ghost'
+						aria-label={`${label}: ${value || placeholder}`}
+						className='h-11 w-full justify-between border border-sidebar-border bg-transparent px-3 py-0 text-left text-sidebar-foreground hover:bg-sidebar-accent/20 hover:text-sidebar-foreground focus-visible:border-sidebar-ring focus-visible:ring-sidebar-ring/50 data-[state=open]:border-sidebar-primary/40 data-[state=open]:bg-sidebar-accent/20 dark:hover:bg-sidebar-accent/20'
+					>
 						{value ? (
-							<span className='truncate text-sm font-medium'>{value}</span>
+							<span className='truncate text-sm font-medium leading-5'>{value}</span>
 						) : (
-							<span className='truncate text-sm text-sidebar-foreground/40'>
+							<span className='truncate text-sm font-medium leading-5 text-muted-foreground'>
 								{placeholder ?? '—'}
 							</span>
 						)}
 						<ChevronDown className='size-4 shrink-0 text-muted-foreground' />
-					</div>
-				</button>
-			</DropdownMenuTrigger>
-			<DropdownMenuContent
-				align='start'
-				sideOffset={4}
-				className='w-[--radix-dropdown-menu-trigger-width]'
-			>
-				{options.map((option) => (
-					<DropdownMenuItem
-						key={option.id}
-						className={cn(
-							'cursor-pointer justify-between gap-3',
-							option.id === activeId && 'font-medium text-sidebar-primary',
-						)}
-						onSelect={() => onSelect(option.id)}
-					>
-						<span className='truncate'>{option.name}</span>
-					</DropdownMenuItem>
-				))}
-			</DropdownMenuContent>
-		</DropdownMenu>
+					</Button>
+				</DropdownMenuTrigger>
+				<DropdownMenuContent
+					align='start'
+					sideOffset={4}
+					className='w-[var(--radix-dropdown-menu-trigger-width)]'
+				>
+					{options.map((option) => (
+						<DropdownMenuItem
+							key={option.id}
+							className={cn(
+								'cursor-pointer justify-between gap-3',
+								option.id === activeId && 'font-medium text-sidebar-primary',
+							)}
+							onSelect={() => onSelect(option.id)}
+						>
+							<span className='truncate'>{option.name}</span>
+						</DropdownMenuItem>
+					))}
+				</DropdownMenuContent>
+			</DropdownMenu>
+		</div>
 	)
 }
 
