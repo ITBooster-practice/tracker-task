@@ -442,6 +442,7 @@ function ProjectBoardPage({ teamId, projectId, boardId }: ProjectBoardPageViewPr
 			? boardsQuery.data?.find((board) => board.id === boardId)
 			: (boardsQuery.data?.find((board) => board.isDefault) ?? boardsQuery.data?.[0])
 	const boardQuery = useBoardQuery(teamId, projectId, selectedBoard?.id ?? '')
+	const boardName = boardQuery.data?.board.name ?? selectedBoard?.name ?? 'Доска проекта'
 	const isLoading =
 		boardsQuery.isPending || (Boolean(selectedBoard) && boardQuery.isPending)
 	const hasError =
@@ -473,11 +474,7 @@ function ProjectBoardPage({ teamId, projectId, boardId }: ProjectBoardPageViewPr
 									className='h-auto min-w-0 max-w-full justify-start gap-2.5 border-border bg-card px-2.5 py-1.5 text-left text-[length:inherit] leading-[inherit] font-semibold tracking-[inherit] shadow-none'
 									title='Переключить доску'
 								>
-									<span className='truncate py-1'>
-										{boardQuery.data?.board.name ??
-											selectedBoard?.name ??
-											'Доска проекта'}
-									</span>
+									<span className='truncate py-1'>{boardName}</span>
 									<ChevronDown aria-hidden className='size-5 shrink-0' />
 								</Button>
 							</DropdownMenuTrigger>
@@ -534,32 +531,35 @@ function ProjectBoardPage({ teamId, projectId, boardId }: ProjectBoardPageViewPr
 				navigation={
 					<nav
 						aria-label='Хлебные крошки'
-						className='flex flex-wrap items-center gap-2 text-sm text-muted-foreground'
+						className='flex flex-wrap items-center gap-2 text-sm leading-5 text-muted-foreground'
 					>
 						<Link
 							href={ROUTES.teams}
-							className='hidden transition-colors hover:text-foreground sm:inline'
+							className='hidden rounded-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:inline'
 						>
 							Команды
 						</Link>
-						<ChevronRight aria-hidden className='hidden size-4 sm:block' />
+						<ChevronRight aria-hidden className='hidden size-4 shrink-0 sm:block' />
 						<Link
 							href={teamRoutes.projects(teamId)}
-							className='hidden transition-colors hover:text-foreground sm:inline'
+							className='hidden rounded-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:inline'
 						>
 							Проекты
 						</Link>
-						<ChevronRight aria-hidden className='hidden size-4 sm:block' />
+						<ChevronRight aria-hidden className='hidden size-4 shrink-0 sm:block' />
 						<Link
 							href={teamRoutes.project(teamId, projectId)}
-							className='inline-flex min-w-0 items-center gap-2 text-sm text-muted-foreground hover:text-foreground'
+							className='inline-flex min-w-0 max-w-full items-center gap-2 rounded-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 						>
 							<ChevronLeft aria-hidden className='size-4 shrink-0 sm:hidden' />
 							<span className='truncate'>{projectQuery.data?.name ?? 'Проект'}</span>
 						</Link>
-						<ChevronRight aria-hidden className='hidden size-4 sm:block' />
-						<span aria-current='page' className='hidden text-foreground sm:inline'>
-							Доска
+						<ChevronRight aria-hidden className='hidden size-4 shrink-0 sm:block' />
+						<span
+							aria-current='page'
+							className='hidden min-w-0 max-w-full font-semibold break-words text-foreground sm:inline'
+						>
+							{boardName}
 						</span>
 					</nav>
 				}
