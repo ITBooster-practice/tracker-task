@@ -548,7 +548,9 @@ function BoardEditorDialogForm({
 										}}
 									>
 										<Plus aria-hidden />
-										Добавить колонку
+										{activeColumns.some((column) => column.isNew)
+											? 'Добавить ещё колонку'
+											: 'Добавить колонку'}
 									</Button>
 									<p className='text-sm text-muted-foreground'>
 										{view
