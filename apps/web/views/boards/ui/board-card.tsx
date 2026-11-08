@@ -59,7 +59,7 @@ function BoardCardBody({
 	return (
 		<Card
 			className={cn(
-				'gap-0 py-0 shadow-[var(--shadow-1)] transition-[box-shadow,border-color] duration-200',
+				'gap-0 py-0 shadow-[var(--shadow-1)] transition-[box-shadow,border-color] duration-200 group-focus-visible/board-card:ring-2 group-focus-visible/board-card:ring-ring group-focus-visible/board-card:ring-inset',
 				pending
 					? 'border-dashed border-primary bg-primary/5'
 					: 'border-border bg-card hover:border-primary/40',
@@ -234,7 +234,7 @@ function SortableBoardCard({
 							}
 						}}
 						className={cn(
-							'relative select-none rounded-[var(--radius-surface)] outline-none focus-visible:ring-2 focus-visible:ring-ring',
+							'group/board-card relative select-none rounded-[var(--radius-surface)] outline-none',
 							{
 								'cursor-grab active:cursor-grabbing': !disabled,
 								'cursor-default': disabled,
