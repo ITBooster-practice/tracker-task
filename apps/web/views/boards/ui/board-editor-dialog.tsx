@@ -464,7 +464,7 @@ function BoardEditorDialogForm({
 														<div
 															key={column.localId}
 															id={`column-draft-${column.localId}`}
-															className='border-t border-border first:border-t-0'
+															className='border-t border-border first:rounded-t-[calc(var(--radius-control)-1px)] first:border-t-0 last:rounded-b-[calc(var(--radius-control)-1px)] [&>:first-child]:rounded-t-[inherit] [&>:last-child]:rounded-b-[inherit]'
 															role='listitem'
 														>
 															{column.removedTo ? (
