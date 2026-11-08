@@ -32,7 +32,7 @@ import {
 	type BoardGrouping,
 	type BoardLane,
 } from '../model/board-swimlanes'
-import { BOARD_COLUMN_CONTAINER_PREFIX } from '../model/constants'
+import { BOARD_COLUMN_CONTAINER_PREFIX, MAX_BOARD_COLUMNS } from '../model/constants'
 import type {
 	BoardColumn,
 	BoardTask,
@@ -40,6 +40,7 @@ import type {
 	PendingBoardTask,
 } from '../model/types'
 import { findBoardTask, moveTaskInColumns } from '../model/utils'
+import { BoardAddColumn } from './board-add-column'
 import { BoardCard } from './board-card'
 import { BoardColumn as BoardColumnView } from './board-column'
 import { BoardColumnTasks } from './board-column-tasks'
@@ -52,6 +53,7 @@ interface BoardProps {
 	onCreateTask?: (columnId: string) => void
 	disableInteraction?: boolean
 	onConfigureColumn?: (columnId: string) => void
+	onAddColumn?: () => void
 	columnActionsDisabled?: boolean
 	columnTaskCounts?: Record<string, number>
 	dragScope?: string
@@ -206,6 +208,7 @@ function Board({
 	onCreateTask,
 	disableInteraction = false,
 	onConfigureColumn,
+	onAddColumn,
 	columnActionsDisabled = false,
 	columnTaskCounts,
 	dragScope,
@@ -497,124 +500,130 @@ function Board({
 				onDragEnd={handleDragEnd}
 				onDragCancel={() => resetDragState()}
 			>
-				<div
-					className={
-						emptyState
-							? 'grid min-h-min flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[3.5rem_minmax(min-content,1fr)_auto]'
-							: 'flex min-h-80 flex-1 flex-col'
-					}
-				>
+				<div className='flex min-h-80 flex-1 flex-col'>
 					<div
 						ref={scrollArea}
-						className={cn(
-							'min-h-0 overflow-auto pb-3',
-							emptyState ? 'col-start-1 row-span-2 row-start-1' : 'flex-1',
-						)}
+						className='@container flex min-h-0 flex-1 flex-col overflow-auto pb-3'
 						tabIndex={0}
 						role='region'
 						aria-label='Колонки доски'
 					>
-						<div className={emptyState ? 'w-full' : 'min-w-max'}>
+						<div className='flex min-h-80 w-max min-w-full flex-[1_0_auto] items-stretch gap-3 xl:gap-4'>
 							<div
-								className={
-									grouped
-										? 'sticky top-0 z-10 flex items-start gap-3 bg-background xl:gap-4'
-										: 'flex items-start gap-3 xl:gap-4'
-								}
+								className={cn(
+									'min-w-max',
+									emptyState &&
+										'grid flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[3.5rem_minmax(min-content,1fr)]',
+								)}
 							>
-								{renderedColumns.map((column) => (
-									<BoardColumnView
-										key={column.id}
-										headerOnly={grouped || Boolean(emptyState)}
-										stretch={Boolean(emptyState)}
-										column={column}
-										pendingTasks={pendingTasks.filter(
-											(task) => task.boardColumnId === column.id,
-										)}
-										totalTasks={columnTaskCounts?.[column.id]}
-										onOpenTask={onOpenTask}
-										onCreateTask={
-											onCreateTask ? () => onCreateTask(column.id) : undefined
-										}
-										activeDragTaskId={activeTaskId}
-										disabled={isInteractionDisabled}
-										onConfigure={
-											onConfigureColumn ? () => onConfigureColumn(column.id) : undefined
-										}
-										actionsDisabled={columnActionsDisabled || activeTaskId !== null}
-									/>
-								))}
-							</div>
-							{grouped &&
-								!emptyState &&
-								lanes.map((lane) => {
-									const projected = laneColumns(renderedColumns, lane)
-									const pendingInLane = pendingTasks.filter((task) =>
-										taskInLane(task, lane),
-									)
-									const labelId = `${boardId}-${encodeURIComponent(lane.key)}`
-									return (
-										<section
-											key={lane.key}
-											aria-labelledby={labelId}
-											className='mt-6 space-y-3'
-										>
-											<div className='flex items-center gap-2 px-2'>
-												<h2
-													id={labelId}
-													className='text-xl font-semibold text-foreground'
-												>
-													{lane.label}
-												</h2>
-												<span className='text-sm text-muted-foreground'>
-													{projected.reduce(
-														(count, column) => count + column.tasks.length,
-														pendingInLane.length,
-													)}
-												</span>
-											</div>
-											{!lane.assignable && (
-												<p className='px-2 text-sm text-muted-foreground'>
-													Участник недоступен для новых назначений.
-												</p>
+								<div
+									className={
+										grouped
+											? 'sticky top-0 z-10 flex items-start gap-3 bg-background xl:gap-4'
+											: 'flex items-start gap-3 xl:gap-4'
+									}
+								>
+									{renderedColumns.map((column) => (
+										<BoardColumnView
+											key={column.id}
+											headerOnly={grouped || Boolean(emptyState)}
+											stretch={Boolean(emptyState)}
+											column={column}
+											pendingTasks={pendingTasks.filter(
+												(task) => task.boardColumnId === column.id,
 											)}
-											<div className='flex items-stretch gap-3 xl:gap-4'>
-												{projected.map((column) => (
-													<div
-														key={column.id}
-														className='flex w-[310px] shrink-0 flex-col sm:w-[300px] xl:w-[330px]'
+											totalTasks={columnTaskCounts?.[column.id]}
+											onOpenTask={onOpenTask}
+											onCreateTask={
+												onCreateTask ? () => onCreateTask(column.id) : undefined
+											}
+											activeDragTaskId={activeTaskId}
+											disabled={isInteractionDisabled}
+											onConfigure={
+												onConfigureColumn ? () => onConfigureColumn(column.id) : undefined
+											}
+											actionsDisabled={columnActionsDisabled || activeTaskId !== null}
+										/>
+									))}
+								</div>
+								{grouped &&
+									!emptyState &&
+									lanes.map((lane) => {
+										const projected = laneColumns(renderedColumns, lane)
+										const pendingInLane = pendingTasks.filter((task) =>
+											taskInLane(task, lane),
+										)
+										const labelId = `${boardId}-${encodeURIComponent(lane.key)}`
+										return (
+											<section
+												key={lane.key}
+												aria-labelledby={labelId}
+												className='mt-6 space-y-3'
+											>
+												<div className='flex items-center gap-2 px-2'>
+													<h2
+														id={labelId}
+														className='text-xl font-semibold text-foreground'
 													>
-														<BoardColumnTasks
-															column={column}
-															pendingTasks={pendingInLane.filter(
-																(task) => task.boardColumnId === column.id,
-															)}
-															lane={lane}
-															onOpenTask={onOpenTask}
-															activeDragTaskId={activeTaskId}
-															disabled={isInteractionDisabled}
-															dropDisabled={!canDropInLane(originalTask.current, lane)}
-														/>
-													</div>
-												))}
-											</div>
-										</section>
-									)
-								})}
+														{lane.label}
+													</h2>
+													<span className='text-sm text-muted-foreground'>
+														{projected.reduce(
+															(count, column) => count + column.tasks.length,
+															pendingInLane.length,
+														)}
+													</span>
+												</div>
+												{!lane.assignable && (
+													<p className='px-2 text-sm text-muted-foreground'>
+														Участник недоступен для новых назначений.
+													</p>
+												)}
+												<div className='flex items-stretch gap-3 xl:gap-4'>
+													{projected.map((column) => (
+														<div
+															key={column.id}
+															className='flex w-[310px] shrink-0 flex-col sm:w-[300px] xl:w-[330px]'
+														>
+															<BoardColumnTasks
+																column={column}
+																pendingTasks={pendingInLane.filter(
+																	(task) => task.boardColumnId === column.id,
+																)}
+																lane={lane}
+																onOpenTask={onOpenTask}
+																activeDragTaskId={activeTaskId}
+																disabled={isInteractionDisabled}
+																dropDisabled={!canDropInLane(originalTask.current, lane)}
+															/>
+														</div>
+													))}
+												</div>
+											</section>
+										)
+									})}
+								{emptyState && (
+									<div className='pointer-events-none sticky left-0 row-start-2 flex min-h-80 w-[min(100cqw,100%)] items-center justify-center px-4 pt-8 pb-20'>
+										<div className='pointer-events-auto w-full max-w-[560px]'>
+											{emptyState}
+										</div>
+									</div>
+								)}
+							</div>
+							{onAddColumn && (
+								<BoardAddColumn
+									onAdd={onAddColumn}
+									disabled={
+										columnActionsDisabled ||
+										activeTaskId !== null ||
+										columns.length >= MAX_BOARD_COLUMNS
+									}
+								/>
+							)}
 						</div>
 					</div>
-					{emptyState && (
-						<div className='pointer-events-none z-10 col-start-1 row-start-2 flex min-h-80 items-center justify-center px-4 pt-8 pb-20'>
-							<div className='pointer-events-auto w-full max-w-[560px]'>{emptyState}</div>
-						</div>
-					)}
 					{canScroll && (
-						<p
-							className={cn(
-								'flex shrink-0 items-center gap-2 border-t border-border pt-2 text-xs text-muted-foreground',
-								emptyState && 'col-start-1 row-start-3',
-							)}
-						>
+						<p className='flex shrink-0 items-center gap-2 border-t border-border pt-2 text-xs text-muted-foreground'>
 							<ArrowLeftRight aria-hidden className='size-3' />
 							Прокрутите доску по горизонтали, чтобы увидеть остальные колонки.
 						</p>

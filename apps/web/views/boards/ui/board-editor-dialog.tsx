@@ -16,8 +16,8 @@ import {
 	sortableKeyboardCoordinates,
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
+import { createPortal, flushSync } from 'react-dom'
 
 import { createBoardSchema, type BoardListItem, type BoardView } from '@repo/types'
 import {
@@ -53,6 +53,7 @@ import {
 	restoreColumnDraft,
 	type ColumnDraft,
 } from '../model/board-editor'
+import { MAX_BOARD_COLUMNS } from '../model/constants'
 import { ArchiveBoardDialog } from './archive-board-dialog'
 import { ColumnDraftPreview, ColumnDraftRow } from './board-column-draft-row'
 import { ColumnRemovalConfirmation, ColumnRemovalSummary } from './board-column-removal'
@@ -63,6 +64,7 @@ interface BoardEditorDialogProps {
 	projectName?: string
 	view?: BoardView
 	selectedColumnId?: string
+	addColumnOnOpen?: boolean
 	onClose: () => void
 	onSaved?: (board: BoardListItem) => void
 	onArchived?: () => void
@@ -74,6 +76,7 @@ function BoardEditorDialogForm({
 	projectName,
 	view,
 	selectedColumnId,
+	addColumnOnOpen = false,
 	onClose,
 	onSaved,
 	onArchived,
@@ -89,8 +92,8 @@ function BoardEditorDialogForm({
 	)
 	const [name, setName] = useState(view?.board.name ?? '')
 	const [description, setDescription] = useState(view?.board.description ?? '')
-	const [columns, setColumns] = useState<ColumnDraft[]>(() =>
-		view
+	const [columns, setColumns] = useState<ColumnDraft[]>(() => {
+		const initial = view
 			? view.columns.map((column) => ({
 					localId: column.id,
 					id: column.id,
@@ -100,9 +103,14 @@ function BoardEditorDialogForm({
 					isSystem: column.isSystem,
 					taskCount: column.tasks.length,
 				}))
-			: initialColumns(),
+			: initialColumns()
+		return addColumnOnOpen && view && initial.length < MAX_BOARD_COLUMNS
+			? [...initial, newColumn()]
+			: initial
+	})
+	const [selectedId, setSelectedId] = useState(
+		() => columns.find((column) => column.isNew)?.localId ?? selectedColumnId ?? null,
 	)
-	const [selectedId, setSelectedId] = useState(selectedColumnId ?? null)
 	const [draggingId, setDraggingId] = useState<string | null>(null)
 	const [deletingId, setDeletingId] = useState<string | null>(null)
 	const [targetKey, setTargetKey] = useState('')
@@ -236,7 +244,7 @@ function BoardEditorDialogForm({
 				?.focus()
 		})
 	}
-	const handleSubmit = async (event: FormEvent) => {
+	const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault()
 		if (submitting.current || deleting) return
 		const result = draft
@@ -326,10 +334,13 @@ function BoardEditorDialogForm({
 				}
 				onCloseAutoFocus={(event) => {
 					event.preventDefault()
-					if (opener?.isConnected) opener.focus()
-					else if (view)
-						document.getElementById(`board-settings-${view.board.id}`)?.focus()
-					completeClose()
+					if (addColumnOnOpen) flushSync(completeClose)
+					else completeClose()
+					requestAnimationFrame(() => {
+						if (opener?.isConnected) opener.focus()
+						else if (view)
+							document.getElementById(`board-settings-${view.board.id}`)?.focus()
+					})
 				}}
 			>
 				{archiving && baseline.current ? (
@@ -541,7 +552,11 @@ function BoardEditorDialogForm({
 										type='button'
 										variant='outline'
 										className='w-full rounded-lg border-border bg-transparent px-3 font-normal text-primary shadow-none dark:border-border dark:bg-transparent dark:hover:bg-accent/50'
-										disabled={pending || Boolean(deleting) || activeColumns.length >= 50}
+										disabled={
+											pending ||
+											Boolean(deleting) ||
+											activeColumns.length >= MAX_BOARD_COLUMNS
+										}
 										onClick={() => {
 											const column = newColumn()
 											setColumns((current) => [...current, column])

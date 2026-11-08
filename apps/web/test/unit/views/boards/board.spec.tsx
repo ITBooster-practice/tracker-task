@@ -22,6 +22,60 @@ describe('Board', () => {
 
 	afterEach(cleanup)
 
+	it.each(['none', 'priority', 'assignee'] as const)(
+		'показывает один блок добавления колонки при группировке %s',
+		(grouping) => {
+			const columns = createBoardColumnsFixture()
+			const onAddColumn = vi.fn()
+			render(
+				<Board
+					columns={columns}
+					onOpenTask={vi.fn()}
+					onAddColumn={onAddColumn}
+					grouping={grouping}
+					lanes={buildBoardLanes(grouping, columns, [])}
+				/>,
+			)
+			const trigger = screen.getByRole('button', { name: 'Добавить колонку' })
+			fireEvent.click(trigger)
+			expect(onAddColumn).toHaveBeenCalledOnce()
+			expect(document.activeElement).toBe(trigger)
+		},
+	)
+
+	it('не показывает блок добавления без права управления доской', () => {
+		render(<Board columns={createBoardColumnsFixture()} onOpenTask={vi.fn()} />)
+		expect(screen.queryByRole('button', { name: 'Добавить колонку' })).toBeNull()
+	})
+
+	it.each(['pending', 'limit'] as const)(
+		'блокирует добавление колонки при ограничении %s',
+		(reason) => {
+			const base = createBoardColumnsFixture()
+			const onAddColumn = vi.fn()
+			const columns =
+				reason === 'limit'
+					? Array.from({ length: 50 }, (_, index) => ({
+							...base[0]!,
+							id: `column-${index}`,
+							tasks: [],
+						}))
+					: base
+			render(
+				<Board
+					columns={columns}
+					onOpenTask={vi.fn()}
+					onAddColumn={onAddColumn}
+					columnActionsDisabled={reason === 'pending'}
+				/>,
+			)
+			const trigger = screen.getByRole('button', { name: 'Добавить колонку' })
+			expect(trigger).toHaveProperty('disabled', true)
+			fireEvent.click(trigger)
+			expect(onAddColumn).not.toHaveBeenCalled()
+		},
+	)
+
 	it('оставляет заголовки и общее сообщение, когда задачи доски не попали в выборку', () => {
 		const columns = createBoardColumnsFixture().map((column) => ({
 			...column,
@@ -34,11 +88,13 @@ describe('Board', () => {
 				grouping='assignee'
 				lanes={buildBoardLanes('assignee', columns, [])}
 				emptyState={<h2>Нет задач с такими фильтрами</h2>}
+				onAddColumn={vi.fn()}
 			/>,
 		)
 		expect(
 			screen.getByRole('heading', { name: 'Нет задач с такими фильтрами' }),
 		).toBeDefined()
+		expect(screen.getAllByRole('button', { name: 'Добавить колонку' })).toHaveLength(1)
 		expect(
 			getBoardUnitMockState()
 				.boardColumnProps.slice(-columns.length)
