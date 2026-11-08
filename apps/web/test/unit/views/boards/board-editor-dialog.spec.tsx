@@ -16,13 +16,14 @@ import {
 	waitFor,
 	within,
 } from '@testing-library/react'
-import { useState } from 'react'
+import { StrictMode, useState } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import type { BoardView } from '@repo/types'
 import { toast } from '@repo/ui'
 
 import { toBoardColumnsViewModel } from '@/views/boards/model/adapters'
+import { BoardAddColumn } from '@/views/boards/ui/board-add-column'
 import { BoardColumn } from '@/views/boards/ui/board-column'
 import { BoardEditorDialog } from '@/views/boards/ui/board-editor-dialog'
 import { boardsKeys, useBoardsList } from '@/shared/api/use-boards'
@@ -171,6 +172,121 @@ it('сохраняет доску в кэше до закрытия подтве
 })
 
 const save = () => click(screen.getByRole('button', { name: 'Сохранить изменения' }))
+
+it('открывает ровно один новый черновик, сохраняет его только после ввода названия', async () => {
+	const board = view()
+	const onClose = vi.fn()
+	boardsServiceMock.update.mockResolvedValue(createBoardListItemFixture())
+	const props = {
+		teamId: 'team-1',
+		projectId: 'project-1',
+		view: board,
+		addColumnOnOpen: true,
+		onClose,
+	}
+	const { rerender } = render(
+		<StrictMode>
+			<BoardEditorDialog {...props} />
+		</StrictMode>,
+		{ wrapper: Wrapper },
+	)
+	const name = screen.getByRole('textbox', { name: 'Название новой колонки' })
+	await waitFor(() => expect(document.activeElement).toBe(name))
+	expect(name).toHaveProperty('value', '')
+	expect(screen.getByRole('button', { name: 'Сохранить изменения' })).toHaveProperty(
+		'disabled',
+		true,
+	)
+	expect(boardsServiceMock.update).not.toHaveBeenCalled()
+	rerender(
+		<StrictMode>
+			<BoardEditorDialog {...props} view={structuredClone(board)} />
+		</StrictMode>,
+	)
+	expect(screen.getAllByRole('textbox', { name: 'Название новой колонки' })).toHaveLength(
+		1,
+	)
+	await change(name, 'Релиз')
+	await save()
+	await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+	const payload = boardsServiceMock.update.mock.calls[0]![3]
+	expect(payload.columns).toHaveLength(board.columns.length + 1)
+	expect(payload.columns?.filter((column) => !column.id)).toEqual([
+		expect.objectContaining({
+			title: 'Релиз',
+			key: expect.stringMatching(/^column_/),
+			color: 'gray',
+		}),
+	])
+	expect(boardsServiceMock.update).toHaveBeenCalledOnce()
+})
+
+it.each([true, false])(
+	'возвращает фокус на блок добавления после отмены (desktop=%s)',
+	async (desktop) => {
+		vi.stubGlobal('matchMedia', () => ({
+			matches: desktop,
+			addEventListener: vi.fn(),
+			removeEventListener: vi.fn(),
+		}))
+		const board = view()
+		const original = structuredClone(board)
+		function Harness() {
+			const [open, setOpen] = useState(false)
+			return (
+				<>
+					<BoardAddColumn disabled={open} onAdd={() => setOpen(true)} />
+					{open && (
+						<BoardEditorDialog
+							teamId='team-1'
+							projectId='project-1'
+							view={board}
+							addColumnOnOpen
+							onClose={() => setOpen(false)}
+						/>
+					)}
+				</>
+			)
+		}
+		render(<Harness />, { wrapper: Wrapper })
+		const trigger = screen.getByRole('button', { name: 'Добавить колонку' })
+		await click(trigger)
+		const name = screen.getByRole('textbox', { name: 'Название новой колонки' })
+		await waitFor(() => expect(document.activeElement).toBe(name))
+		await click(screen.getByRole('button', { name: 'Отмена' }))
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+		await waitFor(() => expect(document.activeElement).toBe(trigger))
+		expect(board).toEqual(original)
+		expect(boardsServiceMock.update).not.toHaveBeenCalled()
+	},
+)
+
+it('не добавляет стартовый черновик сверх лимита 50 колонок', () => {
+	const board = view()
+	board.columns = Array.from({ length: 50 }, (_, index) => ({
+		...board.columns[0]!,
+		id: `column-${index}`,
+		key: `COLUMN_${index}`,
+		title: `Колонка ${index}`,
+		position: index,
+		tasks: [],
+	}))
+	render(
+		<BoardEditorDialog
+			teamId='team-1'
+			projectId='project-1'
+			view={board}
+			addColumnOnOpen
+			onClose={vi.fn()}
+		/>,
+		{ wrapper: Wrapper },
+	)
+	expect(screen.queryByRole('textbox', { name: 'Название новой колонки' })).toBeNull()
+	expect(screen.getByRole('button', { name: 'Добавить колонку' })).toHaveProperty(
+		'disabled',
+		true,
+	)
+})
 const markForRemoval = async (title: string, destination: string) => {
 	await click(screen.getByRole('button', { name: `Удалить колонку «${title}»` }))
 	await click(screen.getByRole('radio', { name: destination }))

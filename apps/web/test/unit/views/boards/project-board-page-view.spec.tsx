@@ -183,6 +183,18 @@ vi.mock('@/views/boards/ui/board', () => ({
 					</div>
 				))}
 				{props.emptyState}
+				{props.onAddColumn && (
+					<button
+						type='button'
+						disabled={props.columnActionsDisabled}
+						onClick={(event) => {
+							event.currentTarget.focus()
+							props.onAddColumn?.()
+						}}
+					>
+						Добавить колонку
+					</button>
+				)}
 			</section>
 		)
 	},
@@ -289,6 +301,75 @@ describe('ProjectBoardPageView', () => {
 		client.clear()
 		vi.useRealTimers()
 	})
+
+	it('из блока на доске открывает новый черновик и показывает сохранённую колонку', async () => {
+		render(<ProjectBoardPageView teamId='team-1' projectId='project-1' />, {
+			wrapper: Wrapper,
+		})
+		await screen.findByText('Задача из API')
+		boardsServiceMock.update.mockImplementation(async (_team, _project, _board, data) => {
+			const added = data.columns!.find((column) => !column.id)!
+			const refreshed = liveView()
+			refreshed.columns.push({
+				...refreshed.columns[0]!,
+				id: 'added-column',
+				key: added.key,
+				title: added.title,
+				color: added.color,
+				position: refreshed.columns.length,
+				isSystem: false,
+				tasks: [],
+			})
+			const saved = createBoardListItemFixture({ columns: refreshed.columns })
+			boardsServiceMock.getAll.mockResolvedValue([saved])
+			tasksServiceMock.getBoard.mockResolvedValue(refreshed)
+			return saved
+		})
+		fireEvent.click(await screen.findByRole('button', { name: 'Добавить колонку' }))
+		const input = screen.getByRole('textbox', { name: 'Название новой колонки' })
+		await waitFor(() => expect(document.activeElement).toBe(input))
+		expect(screen.getByRole('button', { name: 'Сохранить изменения' })).toHaveProperty(
+			'disabled',
+			true,
+		)
+		fireEvent.change(input, { target: { value: 'Релиз' } })
+		fireEvent.click(screen.getByRole('button', { name: 'Сохранить изменения' }))
+		await waitFor(() =>
+			expect(boardState.current?.columns.some((column) => column.title === 'Релиз')).toBe(
+				true,
+			),
+		)
+		expect(boardsServiceMock.update).toHaveBeenCalledOnce()
+	})
+
+	it.each(['OWNER', 'ADMIN', 'MEMBER'] as const)(
+		'показывает добавление колонки только управляющим доской (%s)',
+		async (role) => {
+			teamMembersServiceMock.getMembers.mockResolvedValue({
+				data: [
+					{
+						id: 'member-owner',
+						userId: 'owner',
+						name: 'Owner',
+						email: 'owner@example.com',
+						role,
+						joinedAt: '2026-01-01T00:00:00.000Z',
+					},
+				],
+				meta: { page: 1, limit: 100, total: 1, totalPages: 1 },
+			})
+			render(<ProjectBoardPageView teamId='team-1' projectId='project-1' />, {
+				wrapper: Wrapper,
+			})
+			await screen.findByText('Задача из API')
+			if (role === 'MEMBER')
+				expect(screen.queryByRole('button', { name: 'Добавить колонку' })).toBeNull()
+			else
+				expect(
+					await screen.findByRole('button', { name: 'Добавить колонку' }),
+				).toBeDefined()
+		},
+	)
 
 	it('returns to the active board route after archiving the selected board', async () => {
 		resetBoardHistoryMock('/teams/team-1/projects/project-1/board?boardId=board-1')

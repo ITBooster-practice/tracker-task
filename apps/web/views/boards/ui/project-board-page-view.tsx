@@ -80,6 +80,7 @@ function ProjectBoardContent({
 	const [taskBusy, setTaskBusy] = useState(false)
 	const [editor, setEditor] = useState<{
 		columnId?: string
+		addColumnOnOpen?: true
 	} | null>(null)
 	const currentUserId = useUserStore((state) => state.user?.id)
 	const now = useServerNow()
@@ -372,6 +373,7 @@ function ProjectBoardContent({
 					onConfigureColumn={
 						canManage ? (columnId) => setEditor({ columnId }) : undefined
 					}
+					onAddColumn={canManage ? () => setEditor({ addColumnOnOpen: true }) : undefined}
 					columnActionsDisabled={moveTask.isPending || isMutating}
 				/>
 			)}
@@ -382,6 +384,7 @@ function ProjectBoardContent({
 					projectName={projectName}
 					view={view}
 					selectedColumnId={editor.columnId}
+					addColumnOnOpen={editor.addColumnOnOpen}
 					onClose={() => setEditor(null)}
 					onArchived={onArchived}
 				/>

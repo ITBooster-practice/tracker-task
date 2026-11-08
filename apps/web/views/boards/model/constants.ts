@@ -2,6 +2,7 @@ import type { BoardColumnId, BoardTask, BoardTypeFilter } from './types'
 
 export const BOARD_FILTER_ALL = 'ALL' as const
 export const BOARD_COLUMN_CONTAINER_PREFIX = 'board-column'
+export const MAX_BOARD_COLUMNS = 50
 
 export const BOARD_PRIORITY_LABELS: Record<BoardTask['priority'], string> = {
 	LOW: 'Низкий',
