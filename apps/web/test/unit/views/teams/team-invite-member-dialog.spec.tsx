@@ -78,7 +78,7 @@ describe('TeamInviteMemberDialog', () => {
 
 	it('submit вызывает onSubmit, а pending меняет текст кнопки', () => {
 		let submitCalls = 0
-		const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+		const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
 			event.preventDefault()
 			submitCalls += 1
 		}

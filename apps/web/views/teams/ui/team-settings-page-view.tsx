@@ -1,7 +1,7 @@
 'use client'
 
 import { useParams, useRouter } from 'next/navigation'
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type SubmitEvent } from 'react'
 
 import { TEAM_ROLES, userEmailSchema, type TeamMember } from '@repo/types'
 import {
@@ -167,7 +167,7 @@ function TeamSettingsPageView() {
 		}
 	}
 
-	const handleInviteSubmit = async (event: FormEvent<HTMLFormElement>) => {
+	const handleInviteSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault()
 
 		if (isInviteSubmitDisabled) {

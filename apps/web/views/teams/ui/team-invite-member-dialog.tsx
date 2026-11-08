@@ -1,4 +1,4 @@
-import { type FormEvent } from 'react'
+import { type SubmitEvent } from 'react'
 
 import {
 	Button,
@@ -44,7 +44,7 @@ type TeamInviteMemberDialogProps = {
 	onClose: () => void
 	onEmailChange: (value: string) => void
 	onOpenChange: (open: boolean) => void
-	onSubmit: (event: FormEvent<HTMLFormElement>) => void
+	onSubmit: (event: SubmitEvent<HTMLFormElement>) => void
 	onRoleChange: (role: TeamAssignableRole) => void
 	role: TeamAssignableRole
 }

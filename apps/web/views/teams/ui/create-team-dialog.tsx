@@ -43,7 +43,7 @@ function CreateTeamDialog() {
 		if (!createTeamMutation.isPending) void close()
 	}
 
-	const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
+	const handleCreate = async (event: React.SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault()
 		if (!open || createTeamMutation.isPending) return
 

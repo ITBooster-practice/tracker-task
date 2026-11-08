@@ -57,7 +57,7 @@ function CreateProjectDialog({ teamId, open, onOpenChange }: CreateProjectDialog
 		onOpenChange(nextOpen)
 	}
 
-	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+	const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault()
 
 		const data = onSubmit()

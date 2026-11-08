@@ -48,7 +48,7 @@ function EditProjectDialog({
 	const { name, description, isValid, setName, setDescription, getData } =
 		useEditProjectForm(initialName, initialDescription)
 
-	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+	const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault()
 		if (!isValid) return
 
