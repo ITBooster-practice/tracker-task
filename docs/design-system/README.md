@@ -399,7 +399,10 @@ Breakpoint включает правила начиная с указанной 
 | Выбор строки        | Фон `primary/10`, внутреннее кольцо 1px `primary`                                                                               | `bg-primary/10 ring-1 ring-primary ring-inset`                                                              |
 | Переименование      | Input 44px, рядом Button `ghost icon-sm` с галочкой                                                                             | Общий Input и `ColumnDraftRow`                                                                              |
 | Новая колонка       | Padding 16px, gap 12px, фон `primary/5`; Input 40px, цвет Button `outline lg` 44px с точкой 12px; отмена `outline icon-lg` 44px | `ColumnDraftRow`, `ColumnColorPicker`                                                                       |
+| Добавление колонки  | 44px, ширина 100%; X 12px, gap 8px; radius 6px; border 1px; прозрачный фон; `primary` 14/20px, 400; Plus 16px, по центру        | `BoardEditorDialog`, `Button outline w-full rounded-lg shadow-none`                                         |
 | Удаление            | Padding 16px; фон `destructive/5`, граница или внутреннее кольцо 1px `destructive/30`                                           | [ColumnRemovalConfirmation и ColumnRemovalSummary](../../apps/web/views/boards/ui/board-column-removal.tsx) |
+
+У кнопки добавления заливка появляется только при hover (`accent` в светлой теме, `accent/50` в тёмной, текст `accent-foreground`), а подпись «Добавить ещё колонку» заменяет «Добавить колонку», если в черновике уже есть новая колонка.
 
 Перемещение запускает только grip `ghost icon-sm` размером 32px; кнопок со стрелками нет. DragOverlay показывает презентационную копию строки без фокусируемых элементов. Новая колонка использует ту же ручку и сортировку, сохраняя расширенную композицию.
 

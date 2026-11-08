@@ -539,7 +539,8 @@ function BoardEditorDialogForm({
 									</DndContext>
 									<Button
 										type='button'
-										variant='ghost'
+										variant='outline'
+										className='w-full rounded-lg border-border bg-transparent px-3 font-normal text-primary shadow-none dark:border-border dark:bg-transparent dark:hover:bg-accent/50'
 										disabled={pending || Boolean(deleting) || activeColumns.length >= 50}
 										onClick={() => {
 											const column = newColumn()
