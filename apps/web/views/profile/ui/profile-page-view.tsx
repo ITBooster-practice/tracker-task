@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { type FormEvent, type ReactNode } from 'react'
+import { type ReactNode, type SubmitEvent } from 'react'
 
 import { Button, EmptyState, Skeleton, toast } from '@repo/ui'
 
@@ -95,7 +95,7 @@ const ProfilePageView = () => {
 		profileQuery.data,
 	)
 
-	const handleSaveProfile = (event: FormEvent<HTMLFormElement>) => {
+	const handleSaveProfile = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault()
 
 		if (!isDirty) {

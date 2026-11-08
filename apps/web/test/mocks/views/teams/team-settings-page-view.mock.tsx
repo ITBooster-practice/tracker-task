@@ -331,7 +331,7 @@ vi.mock('@/views/teams/ui/team-invite-member-dialog', () => ({
 		onEmailChange: (value: string) => void
 		onOpenChange: (open: boolean) => void
 		onRoleChange: (role: 'ADMIN' | 'MEMBER') => void
-		onSubmit: (event: React.FormEvent<HTMLFormElement>) => void
+		onSubmit: (event: React.SubmitEvent<HTMLFormElement>) => void
 		role: 'ADMIN' | 'MEMBER'
 	}) =>
 		isOpen ? (

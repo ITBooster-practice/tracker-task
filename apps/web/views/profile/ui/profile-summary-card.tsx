@@ -1,4 +1,4 @@
-import { type FormEventHandler } from 'react'
+import { type SubmitEventHandler } from 'react'
 
 import {
 	Avatar,
@@ -43,7 +43,7 @@ type ProfileSummaryCardProps = {
 	initials: string
 	isDirty: boolean
 	primaryRole: ProfileRoleSummary
-	onFormSubmit: FormEventHandler<HTMLFormElement>
+	onFormSubmit: SubmitEventHandler<HTMLFormElement>
 	onNameChange: (value: string) => void
 	onEmailChange: (value: string) => void
 }
