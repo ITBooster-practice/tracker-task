@@ -17,7 +17,7 @@ export function BoardAddColumn({
 				event.currentTarget.focus()
 				onAdd()
 			}}
-			className='group/add-column h-auto min-h-80 w-[310px] shrink-0 self-stretch rounded-[var(--radius-control)] border-2 border-transparent bg-transparent p-4 font-medium text-muted-foreground hover:border-primary hover:bg-primary/5 hover:text-foreground focus-visible:border-primary focus-visible:bg-primary/5 focus-visible:text-foreground focus-visible:ring-0 sm:w-[300px] xl:w-[330px] dark:hover:bg-primary/5'
+			className='group/add-column h-auto min-h-80 w-[310px] shrink-0 self-stretch rounded-[var(--radius-control)] border-2 border-transparent bg-transparent p-4 font-medium text-muted-foreground hover:border-primary hover:bg-primary/5 hover:text-foreground focus-visible:border-primary focus-visible:bg-primary/5 focus-visible:text-foreground focus-visible:ring-0 sm:w-[300px] md:w-[330px] dark:hover:bg-primary/5'
 		>
 			<span
 				aria-hidden='true'

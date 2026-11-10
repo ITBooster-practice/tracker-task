@@ -58,8 +58,8 @@ function BoardColumn({
 			className={cn(
 				'flex shrink-0 flex-col',
 				stretch
-					? 'min-w-[310px] flex-1 sm:min-w-[300px]'
-					: 'w-[310px] sm:w-[300px] xl:w-[330px]',
+					? 'min-w-[310px] flex-1 sm:min-w-[300px] md:min-w-[330px]'
+					: 'w-[310px] sm:w-[300px] md:w-[330px]',
 			)}
 		>
 			<header
