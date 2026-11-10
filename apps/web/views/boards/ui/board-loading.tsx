@@ -78,7 +78,7 @@ export function BoardLoading({
 					{placeholders.map((column, index) => (
 						<div
 							key={column.id}
-							className='w-[310px] shrink-0 space-y-3 sm:w-[300px] xl:w-[330px]'
+							className='w-[310px] shrink-0 space-y-3 sm:w-[300px] md:w-[330px]'
 						>
 							<div
 								className={cn(

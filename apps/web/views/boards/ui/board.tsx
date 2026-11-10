@@ -583,7 +583,7 @@ function Board({
 													{projected.map((column) => (
 														<div
 															key={column.id}
-															className='flex w-[310px] shrink-0 flex-col sm:w-[300px] xl:w-[330px]'
+															className='flex w-[310px] shrink-0 flex-col sm:w-[300px] md:w-[330px]'
 														>
 															<BoardColumnTasks
 																column={column}
