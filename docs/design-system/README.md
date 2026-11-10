@@ -222,6 +222,8 @@ export function SettingsHeader() {
 
 Ширина контейнера не меняет H1 и ритм шапки. Общего обязательного `PageShell` нет: контейнер задаёт страница. Каркас из [Layout](../../apps/web/widgets/main-layout/ui/layout.tsx) занимает `h-screen`, основной контент прокручивается внутри `main` (`overflow-auto`). Размеры навигации заданы в [Sidebar](../../apps/web/widgets/main-layout/ui/sidebar/sidebar.tsx) и [Header](../../apps/web/widgets/main-layout/ui/header/header.tsx).
 
+На доске при ширине 768–1279px глобальный Header показывает название приложения «Tracker Task» из `sidebarWorkspace.title` после кнопки меню и перед темой и аккаунтом: 16/24px, вес 600, `text-foreground`. Название занимает свободную ширину (`min-w-0 flex-1`), длинный текст сокращается через `truncate`; видимость задаёт `hidden md:block xl:hidden` при `wideNavigation=true`.
+
 | Breakpoint   | rem | px при 16px  | Применение                                              |
 | ------------ | --- | ------------ | ------------------------------------------------------- |
 | без префикса | —   | любая ширина | Базовая вертикальная композиция                         |
