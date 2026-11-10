@@ -9,6 +9,7 @@ import { Bell } from '@repo/ui/icons'
 import { ThemeToggle } from '@/features/theme'
 import { useFeature } from '@/shared/lib/feature-flags/context'
 
+import { sidebarWorkspace } from '../../model/sidebar'
 import { MobileSidebarTrigger } from './mobile-sidebar-trigger'
 import { ProfileLink } from './profile-link'
 import { SidebarToggle } from './sidebar-toggle'
@@ -24,6 +25,12 @@ const Header = ({ wideNavigation = false }: { wideNavigation?: boolean }) => {
 
 				<MobileSidebarTrigger wideNavigation={wideNavigation} />
 			</div>
+
+			{wideNavigation && (
+				<span className='hidden min-w-0 flex-1 truncate text-base font-semibold leading-6 text-foreground md:block xl:hidden'>
+					{sidebarWorkspace.title}
+				</span>
+			)}
 
 			<div className='ml-auto flex min-w-0 items-center gap-3'>
 				{notificationsEnabled && (
