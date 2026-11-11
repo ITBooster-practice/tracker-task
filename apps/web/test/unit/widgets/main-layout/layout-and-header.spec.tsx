@@ -121,9 +121,10 @@ describe('Header', () => {
 		expect(screen.getByRole('button', { name: 'Уведомления (заглушка)' })).toBeDefined()
 	})
 
-	it('рендерит вложенные компоненты навигации', () => {
+	it('рендерит название приложения и компоненты навигации', () => {
 		render(<Header />)
 
+		expect(screen.getByText('Tracker Task')).toBeDefined()
 		expect(screen.getByTestId('mobile-trigger')).toBeDefined()
 		expect(screen.getByTestId('profile-link')).toBeDefined()
 	})

@@ -14,23 +14,21 @@ import { MobileSidebarTrigger } from './mobile-sidebar-trigger'
 import { ProfileLink } from './profile-link'
 import { SidebarToggle } from './sidebar-toggle'
 
-const Header = ({ wideNavigation = false }: { wideNavigation?: boolean }) => {
+const Header = () => {
 	const notificationsEnabled = useFeature(FEATURE_KEYS.NOTIFICATIONS)
 	return (
 		<div className='flex h-14 min-w-0 items-center justify-between gap-3 bg-sidebar px-3 text-sidebar-foreground'>
 			<div className='flex shrink-0 items-center gap-2'>
-				<div className={wideNavigation ? 'hidden xl:block' : 'hidden md:block'}>
+				<div className='hidden xl:block'>
 					<SidebarToggle />
 				</div>
 
-				<MobileSidebarTrigger wideNavigation={wideNavigation} />
+				<MobileSidebarTrigger />
 			</div>
 
-			{wideNavigation && (
-				<span className='hidden min-w-0 flex-1 truncate text-base font-semibold leading-6 text-foreground md:block xl:hidden'>
-					{sidebarWorkspace.title}
-				</span>
-			)}
+			<span className='hidden min-w-0 flex-1 truncate text-base font-semibold leading-6 text-foreground md:block xl:hidden'>
+				{sidebarWorkspace.title}
+			</span>
 
 			<div className='ml-auto flex min-w-0 items-center gap-3'>
 				{notificationsEnabled && (
