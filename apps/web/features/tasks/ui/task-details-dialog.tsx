@@ -337,7 +337,18 @@ export function TaskDetailsDialog({
 						</Button>
 					</div>
 				) : (
-					<div className='grid min-w-0 gap-7 xl:grid-cols-[minmax(0,1fr)_240px]'>
+					<div className='min-w-0 space-y-7'>
+						<TaskDetailsProperties
+							teamId={teamId}
+							projectId={projectId}
+							task={task}
+							members={members.data ?? []}
+							canEdit={canEdit}
+							busy={busy || confirmingDeletion}
+							onUpdate={(data) => {
+								void update(data)
+							}}
+						/>
 						<div className='min-w-0 space-y-6'>
 							<section aria-labelledby='task-description-heading' className='space-y-2.5'>
 								<h2
@@ -356,17 +367,6 @@ export function TaskDetailsDialog({
 								</p>
 							)}
 						</div>
-						<TaskDetailsProperties
-							teamId={teamId}
-							projectId={projectId}
-							task={task}
-							members={members.data ?? []}
-							canEdit={canEdit}
-							busy={busy || confirmingDeletion}
-							onUpdate={(data) => {
-								void update(data)
-							}}
-						/>
 					</div>
 				)}
 			</div>

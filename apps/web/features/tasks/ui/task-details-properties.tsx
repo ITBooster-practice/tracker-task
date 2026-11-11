@@ -1,15 +1,5 @@
 import type { Task, TeamMember, UpdateTask } from '@repo/types'
-import {
-	Avatar,
-	AvatarFallback,
-	Button,
-	cn,
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from '@repo/ui'
+import { Avatar, AvatarFallback, Button, cn, SelectItem, SelectValue } from '@repo/ui'
 import { CalendarDays } from '@repo/ui/icons'
 
 import { TASK_PRIORITY_OPTIONS, TASK_TYPE_OPTIONS } from '../model/form'
@@ -20,8 +10,8 @@ import {
 	taskTypeChoices,
 } from './task-choice-options'
 import { TaskLabels } from './task-labels'
+import { TaskPropertySelect } from './task-property-select'
 
-const inlineSelectClassName = 'min-w-0 px-2.5 shadow-none'
 const coloredSelectClassName =
 	'border-current bg-current/5 hover:bg-current/10 dark:border-current dark:bg-current/5 dark:hover:bg-current/10'
 
@@ -72,127 +62,137 @@ export function TaskDetailsProperties({
 	const priority = taskPriorityChoices[task.priority]
 	const PriorityIcon = priority.Icon
 	return (
-		<aside
-			aria-label='Свойства задачи'
-			className='min-w-0 space-y-5 border-t border-border pt-6 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6'
-		>
+		<aside aria-label='Свойства задачи' className='min-w-0 space-y-3.5'>
 			{canEdit && (
 				<p className='text-xs leading-4 text-muted-foreground'>
 					Тип, приоритет и колонка сохраняются сразу.
 				</p>
 			)}
-			<div className='space-y-2'>
-				<p
-					id='task-detail-type-label'
-					className='text-xs leading-4 text-muted-foreground'
-				>
-					Тип задачи
-				</p>
-				{canEdit ? (
-					<Select
-						value={task.type}
-						disabled={busy}
-						onValueChange={(value) => onUpdate({ type: value as Task['type'] })}
+			<div className='grid min-w-0 grid-cols-2 gap-3.5'>
+				<div className='min-w-0 space-y-2'>
+					<p
+						id='task-detail-type-label'
+						className='text-xs leading-4 text-muted-foreground'
 					>
-						<SelectTrigger
-							aria-labelledby='task-detail-type-label'
-							className={cn(
-								inlineSelectClassName,
+						Тип задачи
+					</p>
+					{canEdit ? (
+						<TaskPropertySelect
+							label='Тип задачи'
+							labelId='task-detail-type-label'
+							value={task.type}
+							disabled={busy}
+							onValueChange={(value) => onUpdate({ type: value as Task['type'] })}
+							triggerClassName={cn(
 								coloredSelectClassName,
 								taskChoiceToneClasses[type.tone],
 							)}
+							triggerContent={
+								<SelectValue>
+									<span className='flex min-w-0 items-center gap-1.5'>
+										<TypeIcon aria-hidden className='size-4 shrink-0 text-current' />
+										<span className='truncate'>
+											{
+												TASK_TYPE_OPTIONS.find((option) => option.value === task.type)
+													?.label
+											}
+										</span>
+									</span>
+								</SelectValue>
+							}
 						>
-							<span className='inline-flex min-w-0 items-center gap-1.5'>
-								<TypeIcon aria-hidden className='size-4 shrink-0 text-current' />
-								<SelectValue />
-							</span>
-						</SelectTrigger>
-						<SelectContent>
 							{TASK_TYPE_OPTIONS.map((option) => (
 								<SelectItem key={option.value} value={option.value}>
 									{option.label}
 								</SelectItem>
 							))}
-						</SelectContent>
-					</Select>
-				) : (
-					<p
-						className={cn(
-							'flex items-center gap-1.5 text-sm leading-5',
-							taskChoiceToneClasses[type.tone],
-						)}
-					>
-						<TypeIcon aria-hidden className='size-4 shrink-0' />
-						{TASK_TYPE_OPTIONS.find((option) => option.value === task.type)?.label}
-					</p>
-				)}
-			</div>
-			<div className='space-y-2'>
-				<p
-					id='task-detail-priority-label'
-					className='text-xs leading-4 text-muted-foreground'
-				>
-					Приоритет
-				</p>
-				{canEdit ? (
-					<Select
-						value={task.priority}
-						disabled={busy}
-						onValueChange={(value) => onUpdate({ priority: value as Task['priority'] })}
-					>
-						<SelectTrigger
-							aria-labelledby='task-detail-priority-label'
+						</TaskPropertySelect>
+					) : (
+						<p
 							className={cn(
-								inlineSelectClassName,
+								'flex items-center gap-1.5 text-sm leading-5',
+								taskChoiceToneClasses[type.tone],
+							)}
+						>
+							<TypeIcon aria-hidden className='size-4 shrink-0' />
+							{TASK_TYPE_OPTIONS.find((option) => option.value === task.type)?.label}
+						</p>
+					)}
+				</div>
+				<div className='min-w-0 space-y-2'>
+					<p
+						id='task-detail-priority-label'
+						className='text-xs leading-4 text-muted-foreground'
+					>
+						Приоритет
+					</p>
+					{canEdit ? (
+						<TaskPropertySelect
+							label='Приоритет'
+							labelId='task-detail-priority-label'
+							value={task.priority}
+							disabled={busy}
+							onValueChange={(value) => onUpdate({ priority: value as Task['priority'] })}
+							triggerClassName={cn(
 								coloredSelectClassName,
 								taskChoiceToneClasses[priority.tone],
 							)}
+							triggerContent={
+								<SelectValue>
+									<span className='flex min-w-0 items-center gap-1.5'>
+										<PriorityIcon aria-hidden className='size-4 shrink-0 text-current' />
+										<span className='truncate'>
+											{
+												TASK_PRIORITY_OPTIONS.find(
+													(option) => option.value === task.priority,
+												)?.label
+											}
+										</span>
+									</span>
+								</SelectValue>
+							}
 						>
-							<span className='inline-flex min-w-0 items-center gap-1.5'>
-								<PriorityIcon aria-hidden className='size-4 shrink-0 text-current' />
-								<SelectValue />
-							</span>
-						</SelectTrigger>
-						<SelectContent>
 							{TASK_PRIORITY_OPTIONS.map((option) => (
 								<SelectItem key={option.value} value={option.value}>
 									{option.label}
 								</SelectItem>
 							))}
-						</SelectContent>
-					</Select>
-				) : (
-					<p
-						className={cn(
-							'flex items-center gap-1.5 text-sm leading-5',
-							taskChoiceToneClasses[priority.tone],
-						)}
-					>
-						<PriorityIcon aria-hidden className='size-4 shrink-0' />
-						{
-							TASK_PRIORITY_OPTIONS.find((option) => option.value === task.priority)
-								?.label
-						}
-					</p>
-				)}
-			</div>
-			<div className='space-y-2'>
-				<p className='text-xs leading-4 text-muted-foreground'>Исполнитель</p>
-				<div className='flex min-w-0 items-center gap-2'>
-					<Avatar className='size-6 shrink-0'>
-						<AvatarFallback className='bg-primary/10 text-xs font-normal text-primary'>
-							{initials}
-						</AvatarFallback>
-					</Avatar>
-					<p className='min-w-0 text-sm leading-5 break-words'>{assigneeName}</p>
+						</TaskPropertySelect>
+					) : (
+						<p
+							className={cn(
+								'flex items-center gap-1.5 text-sm leading-5',
+								taskChoiceToneClasses[priority.tone],
+							)}
+						>
+							<PriorityIcon aria-hidden className='size-4 shrink-0' />
+							{
+								TASK_PRIORITY_OPTIONS.find((option) => option.value === task.priority)
+									?.label
+							}
+						</p>
+					)}
 				</div>
 			</div>
-			<div className='space-y-2'>
-				<p className='text-xs leading-4 text-muted-foreground'>Срок</p>
-				<p className='flex items-center gap-1.5 text-sm leading-5 text-muted-foreground'>
-					<CalendarDays aria-hidden className='size-4 shrink-0' />
-					<TaskDate value={task.dueDate} />
-				</p>
+			<div className='grid min-w-0 grid-cols-2 gap-3.5'>
+				<div className='min-w-0 space-y-2'>
+					<p className='text-xs leading-4 text-muted-foreground'>Исполнитель</p>
+					<div className='flex min-w-0 items-center gap-2'>
+						<Avatar className='size-6 shrink-0'>
+							<AvatarFallback className='bg-primary/10 text-xs font-normal text-primary'>
+								{initials}
+							</AvatarFallback>
+						</Avatar>
+						<p className='min-w-0 text-sm leading-5 break-words'>{assigneeName}</p>
+					</div>
+				</div>
+				<div className='min-w-0 space-y-2'>
+					<p className='text-xs leading-4 text-muted-foreground'>Срок</p>
+					<p className='flex items-center gap-1.5 text-sm leading-5 text-muted-foreground'>
+						<CalendarDays aria-hidden className='size-4 shrink-0' />
+						<TaskDate value={task.dueDate} />
+					</p>
+				</div>
 			</div>
 			<div className='space-y-2'>
 				<p
@@ -202,32 +202,27 @@ export function TaskDetailsProperties({
 					Колонка
 				</p>
 				{canEdit ? (
-					<Select
+					<TaskPropertySelect
+						label='Колонка'
+						labelId='task-detail-column-label'
 						value={task.boardColumnId}
 						disabled={busy || columns.isPending || Boolean(columns.error)}
 						onValueChange={(boardColumnId) => onUpdate({ boardColumnId })}
-					>
-						<SelectTrigger
-							aria-labelledby='task-detail-column-label'
-							aria-describedby={columns.error ? 'task-detail-column-error' : undefined}
-							className={cn(
-								inlineSelectClassName,
-								'border-board-gray bg-board-gray/5 hover:bg-board-gray/10 dark:border-board-gray dark:bg-board-gray/5 dark:hover:bg-board-gray/10',
-							)}
-						>
+						describedBy={columns.error ? 'task-detail-column-error' : undefined}
+						triggerClassName='border-board-gray bg-board-gray/5 hover:bg-board-gray/10 dark:border-board-gray dark:bg-board-gray/5 dark:hover:bg-board-gray/10'
+						triggerContent={
 							<SelectValue>
 								{column?.title ??
 									(columns.isPending ? 'Загрузка…' : 'Колонка недоступна')}
 							</SelectValue>
-						</SelectTrigger>
-						<SelectContent>
-							{columns.columns.map((item) => (
-								<SelectItem key={item.id} value={item.id}>
-									{item.title}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
+						}
+					>
+						{columns.columns.map((item) => (
+							<SelectItem key={item.id} value={item.id}>
+								{item.title}
+							</SelectItem>
+						))}
+					</TaskPropertySelect>
 				) : (
 					<p className='text-sm leading-5'>
 						{column?.title ?? (columns.isPending ? 'Загрузка…' : 'Колонка недоступна')}
