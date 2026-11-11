@@ -236,16 +236,20 @@ describe('shared task details and editing', () => {
 			expect(await properties.findByText('На проверке')).toBeDefined()
 		}
 	})
-	it('shows the board context, description and sidebar metadata and closes from the footer', async () => {
+	it('shows the board context and properties before the description and closes from the footer', async () => {
 		holdOverlayExit()
 		current.status = 'BACKLOG'
 		current.boardColumnId = 'backlog'
 		details({ projectName: 'Проект', boardName: 'Основная доска' })
 		await screen.findByText('Контекст')
 		expect(screen.getByText('Проект / Основная доска')).toBeDefined()
+		const description = screen.getByRole('region', { name: 'Описание' })
+		expect(within(description).getByText('Контекст')).toBeDefined()
+		const properties = screen.getByRole('complementary', { name: 'Свойства задачи' })
 		expect(
-			within(screen.getByRole('region', { name: 'Описание' })).getByText('Контекст'),
-		).toBeDefined()
+			within(properties).getByText('Обновлена').compareDocumentPosition(description) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).not.toBe(0)
 		expect(screen.getByRole('combobox', { name: 'Тип задачи' }).textContent).toContain(
 			'Баг',
 		)
@@ -280,6 +284,24 @@ describe('shared task details and editing', () => {
 		await waitFor(() => expect(writeText).toHaveBeenCalledWith('TT-20064af7'))
 		expect(success).toHaveBeenCalledWith('Код задачи скопирован')
 	})
+	it.each(['Тип задачи', 'Приоритет', 'Колонка'])(
+		'opens %s with a non-interactive title and saving hint',
+		async (label) => {
+			details()
+			const trigger = await screen.findByRole('combobox', { name: label })
+			await waitFor(() => expect(trigger).toHaveProperty('disabled', false))
+			fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+			const listbox = await screen.findByRole('listbox')
+			expect(within(listbox).getByRole('group', { name: label })).toBeDefined()
+			const hint = within(listbox).getByText('Сохранится после выбора')
+			expect(listbox.getAttribute('aria-describedby')).toBe(hint.id)
+			expect(within(listbox).queryByRole('option', { name: label })).toBeNull()
+			expect(
+				within(listbox).queryByRole('option', { name: 'Сохранится после выбора' }),
+			).toBeNull()
+			expect(tasksServiceMock.update).not.toHaveBeenCalled()
+		},
+	)
 	it('updates type and priority inline and refreshes the displayed data', async () => {
 		details()
 		await screen.findByRole('heading', { name: 'Задача' })
