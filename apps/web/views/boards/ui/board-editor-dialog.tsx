@@ -29,6 +29,7 @@ import {
 	DialogTitle,
 	Input,
 	Label,
+	Separator,
 	Sheet,
 	SheetContent,
 	SheetDescription,
@@ -586,7 +587,8 @@ function BoardEditorDialogForm({
 									</p>
 								)}
 							</div>
-							<footer className='flex shrink-0 flex-wrap justify-end gap-3 border-t border-border px-4 py-5 sm:px-8'>
+							<Separator />
+							<footer className='flex shrink-0 flex-wrap justify-end gap-3 px-4 py-5 sm:px-8'>
 								{view && (
 									<Button
 										id={`${id}-archive`}

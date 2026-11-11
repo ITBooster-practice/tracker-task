@@ -119,7 +119,7 @@ export function ColumnDraftRow({
 			ref={setActivatorNodeRef}
 			type='button'
 			variant='ghost'
-			size='icon-sm'
+			size='icon'
 			className='touch-none cursor-grab text-muted-foreground active:cursor-grabbing'
 			disabled={disabled || sortingDisabled}
 			{...attributes}
@@ -147,7 +147,7 @@ export function ColumnDraftRow({
 				'relative min-w-0 motion-reduce:transition-none',
 				isNew
 					? 'flex flex-col gap-3 bg-primary/5 p-4'
-					: 'flex min-h-[54px] flex-wrap items-center gap-2 px-3 py-2.5',
+					: 'flex min-h-16 flex-wrap items-center gap-2 px-3 py-2.5',
 				selected && 'ring-1 ring-primary ring-inset',
 				selected && !isNew && 'bg-primary/10',
 				isDragging && 'z-10 opacity-40',
@@ -281,7 +281,7 @@ export function ColumnDraftRow({
 						<Button
 							type='button'
 							variant='ghost'
-							size='icon-sm'
+							size='icon'
 							disabled={disabled}
 							onPointerDown={(event) => {
 								if (editing) event.preventDefault()
@@ -312,7 +312,7 @@ export function ColumnDraftRow({
 										<Button
 											type='button'
 											variant='ghost'
-											size='icon-sm'
+											size='icon'
 											disabled={disabled || !!deleteReason}
 											onClick={onDelete}
 											aria-label={`Удалить колонку «${title}»`}
@@ -353,13 +353,13 @@ export function ColumnDraftPreview({
 				'pointer-events-none min-w-0 rounded-[var(--radius-control)] bg-card shadow-lg ring-1 ring-primary',
 				column.isNew
 					? 'flex flex-col gap-3 p-4'
-					: 'flex min-h-[54px] flex-wrap items-center gap-2 px-3 py-2.5',
+					: 'flex min-h-16 flex-wrap items-center gap-2 px-3 py-2.5',
 			)}
 		>
 			{column.isNew ? (
 				<>
 					<div className='flex min-w-0 items-center gap-2'>
-						<span className='flex size-8 shrink-0 items-center justify-center text-muted-foreground'>
+						<span className='flex size-11 shrink-0 items-center justify-center text-muted-foreground'>
 							<GripVertical className='size-4' />
 						</span>
 						<p className='text-sm leading-5 font-semibold'>Новая колонка</p>
@@ -381,13 +381,13 @@ export function ColumnDraftPreview({
 						</div>
 						<div className='space-y-1.5'>
 							<p className='text-sm leading-5 font-medium'>Цвет</p>
-							<span className='flex h-10 items-center gap-2 rounded-[var(--radius-control)] border border-input px-3 text-sm'>
+							<span className='flex h-11 items-center gap-2 rounded-[var(--radius-control)] border border-input px-3 text-sm font-medium'>
 								<span className={cn('size-3 rounded-full', color.className)} />
 								{color.label}
 								<Palette className='size-4' />
 							</span>
 						</div>
-						<span className='flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] border bg-background shadow-xs dark:border-input dark:bg-input/30'>
+						<span className='flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border bg-background shadow-xs dark:border-input dark:bg-input/30'>
 							<X className='size-4' />
 						</span>
 					</div>
@@ -395,7 +395,7 @@ export function ColumnDraftPreview({
 				</>
 			) : (
 				<>
-					<span className='flex size-8 shrink-0 items-center justify-center text-muted-foreground'>
+					<span className='flex size-11 shrink-0 items-center justify-center text-muted-foreground'>
 						<GripVertical className='size-4' />
 					</span>
 					<span className={cn('size-2 shrink-0 rounded-full', color.className)} />
@@ -404,14 +404,14 @@ export function ColumnDraftPreview({
 					</div>
 					<ColumnTaskCount current={column.taskCount} total={taskCount} />
 					<div className='ml-auto flex items-center gap-1'>
-						<span className='flex h-8 shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] border px-3 text-sm font-medium'>
+						<span className='flex h-11 shrink-0 items-center gap-2 rounded-[var(--radius-control)] border px-4 text-sm font-medium'>
 							<Palette className='size-4' />
 							Цвет
 						</span>
-						<span className='flex size-8 shrink-0 items-center justify-center'>
+						<span className='flex size-11 shrink-0 items-center justify-center'>
 							<Pencil className='size-4' />
 						</span>
-						<span className='flex size-8 shrink-0 items-center justify-center'>
+						<span className='flex size-11 shrink-0 items-center justify-center'>
 							<Trash2 className='size-4 text-destructive' />
 						</span>
 					</div>

@@ -41,11 +41,13 @@ export function ChoiceGroup({
 export function ChoiceGroupItem({
 	className,
 	tone = 'primary',
+	reserveIndicatorSpace = true,
 	icon,
 	children,
 	...props
 }: Omit<ComponentProps<typeof RadioGroupPrimitive.Item>, 'asChild'> & {
 	tone?: ChoiceTone
+	reserveIndicatorSpace?: boolean
 	icon?: ReactNode
 }) {
 	return (
@@ -70,10 +72,20 @@ export function ChoiceGroupItem({
 					</span>
 				)}
 				<span className='min-w-0 wrap-anywhere'>{children}</span>
-				<Check
-					aria-hidden='true'
-					className='size-3 shrink-0 text-[var(--choice-color)] opacity-0 group-data-[state=checked]/choice:opacity-100'
-				/>
+				<RadioGroupPrimitive.Indicator
+					asChild
+					forceMount={reserveIndicatorSpace ? true : undefined}
+					data-slot='choice-group-indicator'
+				>
+					<Check
+						aria-hidden='true'
+						className={cn(
+							'size-3 shrink-0 text-[var(--choice-color)]',
+							reserveIndicatorSpace &&
+								'opacity-0 group-data-[state=checked]/choice:opacity-100',
+						)}
+					/>
+				</RadioGroupPrimitive.Indicator>
 			</Button>
 		</RadioGroupPrimitive.Item>
 	)

@@ -41,7 +41,6 @@ export function ColumnColorPicker({
 					id={id}
 					type='button'
 					variant='outline'
-					size={column.isNew ? 'lg' : 'sm'}
 					className={cn(
 						'data-[state=open]:border-primary data-[state=open]:bg-primary/10 data-[state=open]:text-primary data-[state=open]:hover:bg-primary/15 data-[state=open]:hover:text-primary dark:data-[state=open]:border-primary dark:data-[state=open]:bg-primary/10 dark:data-[state=open]:hover:bg-primary/15',
 						column.isNew && 'max-w-full justify-start px-3',
@@ -81,7 +80,7 @@ export function ColumnColorPicker({
 						<Button
 							type='button'
 							variant='ghost'
-							size='icon-sm'
+							size='icon'
 							aria-label='Закрыть палитру'
 							onClick={() => setOpen(false)}
 						>
