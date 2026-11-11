@@ -15,11 +15,7 @@ import { SidebarOpen } from '@repo/ui/icons'
 
 import { Sidebar } from '../sidebar'
 
-const MobileSidebarTrigger = ({
-	wideNavigation = false,
-}: {
-	wideNavigation?: boolean
-}) => {
+const MobileSidebarTrigger = () => {
 	const [isOpen, setIsOpen] = React.useState(false)
 
 	return (
@@ -29,7 +25,7 @@ const MobileSidebarTrigger = ({
 					size='icon'
 					variant='outline'
 					type='button'
-					className={`size-11 ${wideNavigation ? 'xl:hidden' : 'md:hidden'}`}
+					className='size-11 xl:hidden'
 					aria-label='Открыть sidebar'
 					aria-expanded={isOpen}
 				>

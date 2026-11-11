@@ -39,21 +39,18 @@ describe('MobileSidebarTrigger', () => {
 		expect(button.getAttribute('aria-expanded')).toBe('true')
 	})
 
-	it.each([false, true])(
-		'связывает меню с доступным описанием без предупреждений (wideNavigation: %s)',
-		async (wideNavigation) => {
-			const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-			render(<MobileSidebarTrigger wideNavigation={wideNavigation} />)
+	it('связывает меню с доступным описанием без предупреждений', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+		render(<MobileSidebarTrigger />)
 
-			fireEvent.click(screen.getByRole('button', { name: 'Открыть sidebar' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Открыть sidebar' }))
 
-			const dialog = await screen.findByRole('dialog', { name: 'Навигация' })
-			expect(warn).not.toHaveBeenCalled()
-			const descriptionId = dialog.getAttribute('aria-describedby')
-			expect(descriptionId).toBeTruthy()
-			expect(document.getElementById(descriptionId!)?.textContent).toBe(
-				'Выбор команды, проекта и переход между разделами приложения.',
-			)
-		},
-	)
+		const dialog = await screen.findByRole('dialog', { name: 'Навигация' })
+		expect(warn).not.toHaveBeenCalled()
+		const descriptionId = dialog.getAttribute('aria-describedby')
+		expect(descriptionId).toBeTruthy()
+		expect(document.getElementById(descriptionId!)?.textContent).toBe(
+			'Выбор команды, проекта и переход между разделами приложения.',
+		)
+	})
 })
