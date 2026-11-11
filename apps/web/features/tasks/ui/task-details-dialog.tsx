@@ -51,8 +51,8 @@ function TaskIdentity({ task }: { task: Task }) {
 						<Button
 							type='button'
 							variant='outline'
-							size='sm'
-							className='max-w-full gap-2 bg-muted/50 px-2 text-muted-foreground'
+							size='default'
+							className='max-w-full gap-2 bg-muted/50 px-2 py-0 text-muted-foreground'
 							aria-label='Скопировать код задачи'
 							onClick={async () => {
 								try {
@@ -75,12 +75,14 @@ function TaskIdentity({ task }: { task: Task }) {
 			</TooltipProvider>
 			<span
 				className={cn(
-					'inline-flex items-center gap-1.5 text-xs leading-4',
+					'inline-flex h-11 min-w-0 items-center gap-1.5 text-xs leading-4',
 					taskChoiceToneClasses[type.tone],
 				)}
 			>
 				<TypeIcon aria-hidden className='size-4 shrink-0' />
-				{TASK_TYPE_OPTIONS.find((option) => option.value === task.type)?.label}
+				<span className='truncate'>
+					{TASK_TYPE_OPTIONS.find((option) => option.value === task.type)?.label}
+				</span>
 			</span>
 		</>
 	)
