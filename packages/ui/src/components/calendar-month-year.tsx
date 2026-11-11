@@ -28,7 +28,7 @@ export function CalendarMonthYear({
 					value={String(month.getMonth())}
 					onValueChange={(value) => change(month.getFullYear(), Number(value))}
 				>
-					<SelectTrigger size='sm' className='w-[106px] gap-1 px-2' aria-label='Месяц'>
+					<SelectTrigger size='sm' className='w-28 gap-1 px-2' aria-label='Месяц'>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent position='popper' className='h-60'>
@@ -50,7 +50,7 @@ export function CalendarMonthYear({
 					value={String(month.getFullYear())}
 					onValueChange={(value) => change(Number(value), month.getMonth())}
 				>
-					<SelectTrigger size='sm' className='w-[80px] gap-1 px-2' aria-label='Год'>
+					<SelectTrigger size='sm' className='w-21 gap-1 px-2' aria-label='Год'>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent position='popper' className='h-60'>

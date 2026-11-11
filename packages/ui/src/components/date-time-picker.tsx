@@ -246,7 +246,7 @@ export function DateTimePicker({
 									variant='ghost'
 									size='icon'
 									disabled={disabled}
-									className='absolute top-1/2 right-0 -translate-y-1/2 cursor-pointer'
+									className='absolute top-1/2 right-0 -translate-y-1/2 cursor-pointer data-[state=open]:bg-accent data-[state=open]:text-accent-foreground dark:data-[state=open]:bg-accent'
 									aria-label='Выбрать дату'
 								>
 									<CalendarIcon aria-hidden='true' />

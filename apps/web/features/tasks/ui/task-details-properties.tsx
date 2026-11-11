@@ -21,7 +21,7 @@ import {
 } from './task-choice-options'
 import { TaskLabels } from './task-labels'
 
-const inlineSelectClassName = 'min-w-0 px-2.5 shadow-none data-[size=default]:h-9'
+const inlineSelectClassName = 'min-w-0 px-2.5 shadow-none'
 const coloredSelectClassName =
 	'border-current bg-current/5 hover:bg-current/10 dark:border-current dark:bg-current/5 dark:hover:bg-current/10'
 
