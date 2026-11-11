@@ -16,6 +16,7 @@ interface BoardColumnTasksProps {
 	onOpenTask: (id: string) => void
 	activeDragTaskId: string | null
 	disabled?: boolean
+	showDropHint?: boolean
 	lane?: BoardLane
 	dropDisabled?: boolean
 	pendingTasks?: PendingBoardTask[]
@@ -26,6 +27,7 @@ export function BoardColumnTasks({
 	onOpenTask,
 	activeDragTaskId,
 	disabled = false,
+	showDropHint = !disabled,
 	lane,
 	dropDisabled = false,
 	pendingTasks = [],
@@ -68,7 +70,9 @@ export function BoardColumnTasks({
 							))
 						: !pendingTasks.length && (
 								<div className='flex min-h-[100px] flex-1 items-center justify-center rounded-[var(--radius-surface)] border border-dashed border-border bg-background/40 px-4 text-center text-sm leading-5 text-muted-foreground'>
-									{disabled || dropDisabled ? 'Нет задач' : 'Перетащите карточку сюда'}
+									{showDropHint && !dropDisabled
+										? 'Перетащите карточку сюда'
+										: 'Нет задач'}
 								</div>
 							)}
 				</div>

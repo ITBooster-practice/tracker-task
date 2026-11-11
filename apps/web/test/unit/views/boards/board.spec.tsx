@@ -1,8 +1,12 @@
-import { createBoardColumnsFixture } from '@/test/mocks/views/boards/board-ui.fixtures'
+import {
+	boardTestAssignee,
+	createBoardColumnsFixture,
+} from '@/test/mocks/views/boards/board-ui.fixtures'
 import {
 	getBoardUnitMockState,
 	resetBoardUnitMocks,
 } from '@/test/mocks/views/boards/board.mock'
+import type { KeyboardCoordinateGetter } from '@dnd-kit/core'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -21,6 +25,209 @@ describe('Board', () => {
 	})
 
 	afterEach(cleanup)
+
+	it.each(['priority', 'assignee'] as const)(
+		'группы %s раскрыты по умолчанию и сворачиваются независимо без изменения задач',
+		(grouping) => {
+			const columns = createBoardColumnsFixture().map((column) => ({
+				...column,
+				tasks: column.tasks.map((task) =>
+					task.id === 'task-b'
+						? { ...task, priority: 'LOW' as const, assigneeId: null, assignee: null }
+						: task,
+				),
+			}))
+			const lanes = buildBoardLanes(grouping, columns, [boardTestAssignee])
+			const lane = lanes.find((item) =>
+				grouping === 'priority'
+					? item.priority === 'HIGH'
+					: item.assigneeId === boardTestAssignee.id,
+			)!
+			const onMoveTask = vi.fn()
+			const onOpenTask = vi.fn()
+			render(
+				<Board
+					columns={columns}
+					grouping={grouping}
+					lanes={lanes}
+					onOpenTask={onOpenTask}
+					onMoveTask={onMoveTask}
+				/>,
+			)
+			const trigger = screen.getByRole('button', {
+				name: `Свернуть группу «${lane.label}»`,
+				expanded: true,
+			})
+			const countId = trigger.getAttribute('aria-describedby')!
+			expect(document.getElementById(countId)?.textContent).toBe('2')
+			trigger.focus()
+			fireEvent.click(trigger)
+			expect(
+				screen.queryByRole('button', { name: 'Проверить карточку задачи' }),
+			).toBeNull()
+			expect(document.activeElement).toBe(trigger)
+			expect(document.getElementById(countId)?.textContent).toBe('2')
+			fireEvent.click(screen.getByRole('button', { name: 'Вторая карточка' }))
+			expect(onOpenTask).toHaveBeenCalledExactlyOnceWith('task-b')
+			fireEvent.click(
+				screen.getByRole('button', {
+					name: `Развернуть группу «${lane.label}»`,
+					expanded: false,
+				}),
+			)
+			expect(
+				screen.getByRole('button', { name: 'Проверить карточку задачи' }),
+			).toBeDefined()
+			expect(onMoveTask).not.toHaveBeenCalled()
+		},
+	)
+
+	it('обновляет счётчик свёрнутой группы и сохраняет её состояние при смене фильтров', () => {
+		const columns = createBoardColumnsFixture()
+		const lanes = buildBoardLanes('priority', columns, [])
+		const high = lanes.find((lane) => lane.priority === 'HIGH')!
+		const props = { grouping: 'priority' as const, lanes, columns, onOpenTask: vi.fn() }
+		const { rerender } = render(<Board {...props} dragScope='all' />)
+		fireEvent.click(
+			screen.getByRole('button', { name: `Свернуть группу «${high.label}»` }),
+		)
+		const updated = columns.map((column, index) =>
+			index === 0
+				? { ...column, tasks: [...column.tasks, { ...column.tasks[0]!, id: 'new-task' }] }
+				: column,
+		)
+		rerender(<Board {...props} columns={updated} dragScope='different-filters' />)
+		const trigger = screen.getByRole('button', {
+			name: `Развернуть группу «${high.label}»`,
+			expanded: false,
+		})
+		expect(
+			document.getElementById(trigger.getAttribute('aria-describedby')!)?.textContent,
+		).toBe('4')
+		expect(screen.queryByRole('button', { name: 'Проверить карточку задачи' })).toBeNull()
+	})
+
+	it('раскрывает новые группы другого режима и сбрасывает состояние после размонтирования', () => {
+		const columns = createBoardColumnsFixture()
+		const priorities = buildBoardLanes('priority', columns, [])
+		const high = priorities.find((lane) => lane.priority === 'HIGH')!
+		const props = { columns, onOpenTask: vi.fn() }
+		const { rerender, unmount } = render(
+			<Board {...props} grouping='priority' lanes={priorities} />,
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: `Свернуть группу «${high.label}»` }),
+		)
+		rerender(
+			<Board
+				{...props}
+				grouping='assignee'
+				lanes={buildBoardLanes('assignee', columns, [boardTestAssignee])}
+			/>,
+		)
+		expect(
+			screen.getByRole('button', {
+				name: `Свернуть группу «${boardTestAssignee.name}»`,
+				expanded: true,
+			}),
+		).toBeDefined()
+		expect(
+			screen.getByRole('button', { name: 'Проверить карточку задачи' }),
+		).toBeDefined()
+		unmount()
+		render(<Board {...props} grouping='priority' lanes={priorities} />)
+		expect(
+			screen.getByRole('button', {
+				name: `Свернуть группу «${high.label}»`,
+				expanded: true,
+			}),
+		).toBeDefined()
+	})
+
+	it('не принимает устаревшую pointer-цель в свёрнутой группе и блокирует сворачивание во время drag', () => {
+		const columns = createBoardColumnsFixture()
+		const lanes = buildBoardLanes('priority', columns, [])
+		const low = lanes.find((lane) => lane.priority === 'LOW')!
+		const move = vi.fn()
+		render(
+			<Board
+				columns={columns}
+				grouping='priority'
+				lanes={lanes}
+				onOpenTask={vi.fn()}
+				onMoveTask={move}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: `Свернуть группу «${low.label}»` }),
+		)
+		act(() =>
+			getBoardUnitMockState().dndContextProps!.onDragStart({ active: { id: 'task-a' } }),
+		)
+		expect(
+			screen.getByRole('button', { name: `Развернуть группу «${low.label}»` }),
+		).toHaveProperty('disabled', true)
+		const event = {
+			active: { id: 'task-a', rect: { current: { translated: null } } },
+			over: { id: boardCellId(low, 'DONE'), rect: { top: 0, height: 100 } },
+		}
+		act(() => getBoardUnitMockState().dndContextProps!.onDragOver(event))
+		act(() => getBoardUnitMockState().dndContextProps!.onDragEnd(event))
+		expect(move).not.toHaveBeenCalled()
+		expect(
+			screen.getByRole('button', { name: `Развернуть группу «${low.label}»` }),
+		).toHaveProperty('disabled', false)
+	})
+
+	it('клавиатурный перенос пропускает свёрнутую группу', () => {
+		const columns = createBoardColumnsFixture()
+		const lanes = buildBoardLanes('priority', columns, [])
+		const medium = lanes.find((lane) => lane.priority === 'MEDIUM')!
+		const move = vi.fn()
+		render(
+			<Board
+				columns={columns}
+				grouping='priority'
+				lanes={lanes}
+				onOpenTask={vi.fn()}
+				onMoveTask={move}
+			/>,
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: `Свернуть группу «${medium.label}»` }),
+		)
+		act(() =>
+			getBoardUnitMockState().dndContextProps!.onDragStart({
+				active: { id: 'task-a' },
+				activatorEvent: { type: 'keydown' },
+			}),
+		)
+		for (let step = 0; step < 2; step++) {
+			const options = getBoardUnitMockState()
+				.sensorCalls.slice()
+				.reverse()
+				.find((call) => call.sensor === 'KeyboardSensor')!.options as {
+				coordinateGetter: KeyboardCoordinateGetter
+			}
+			act(() => {
+				options.coordinateGetter(new KeyboardEvent('keydown', { code: 'ArrowDown' }), {
+					context: { droppableRects: new Map() },
+				} as Parameters<KeyboardCoordinateGetter>[1])
+			})
+		}
+		act(() =>
+			getBoardUnitMockState().dndContextProps!.onDragEnd({
+				active: { id: 'task-a', rect: { current: { translated: null } } },
+				over: null,
+			}),
+		)
+		expect(move).toHaveBeenCalledExactlyOnceWith({
+			taskId: 'task-a',
+			toColumnId: 'TODO',
+			toIndex: 0,
+			priority: 'LOW',
+		})
+	})
 
 	it.each(['none', 'priority', 'assignee'] as const)(
 		'показывает один блок добавления колонки при группировке %s',

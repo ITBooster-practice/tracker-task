@@ -44,6 +44,7 @@ import { BoardAddColumn } from './board-add-column'
 import { BoardCard } from './board-card'
 import { BoardColumn as BoardColumnView } from './board-column'
 import { BoardColumnTasks } from './board-column-tasks'
+import { BoardLaneSection } from './board-lane-section'
 
 interface BoardProps {
 	columns: BoardColumn[]
@@ -218,6 +219,15 @@ function Board({
 }: BoardProps) {
 	const boardId = useId()
 	const grouped = grouping !== 'none'
+	const [collapsedLaneKeys, setCollapsedLaneKeys] = useState(() => new Set<string>())
+	const expandedLanes = useMemo(
+		() => lanes.filter((lane) => !collapsedLaneKeys.has(lane.key)),
+		[lanes, collapsedLaneKeys],
+	)
+	const expandedLaneKeys = useMemo(
+		() => new Set(expandedLanes.map((lane) => lane.key)),
+		[expandedLanes],
+	)
 	const originalTask = useRef<BoardTask | null>(null)
 	const dragColumns = useRef(columns)
 	const sessionScope = useRef(dragScope)
@@ -352,7 +362,7 @@ function Board({
 		keyboardSession.current = event.activatorEvent?.type === 'keydown'
 		if (grouped && keyboardSession.current && originalTask.current) {
 			const task = originalTask.current
-			const lane = lanes.find((item) => taskInLane(task, item))
+			const lane = expandedLanes.find((item) => taskInLane(task, item))
 			if (lane)
 				keyboardDrop.current = {
 					taskId: task.id,
@@ -374,7 +384,7 @@ function Board({
 		if (grouped && keyboardSession.current) return
 
 		const nextPlacement = grouped
-			? lanePlacement(dragColumns.current, lanes, event, activeTaskId)
+			? lanePlacement(dragColumns.current, expandedLanes, event, activeTaskId)
 			: getDragPlacement(dragColumns.current, event, activeTaskId)
 
 		if (!nextPlacement) {
@@ -382,7 +392,7 @@ function Board({
 			return
 		}
 		if (grouped) {
-			const lane = lanes.find((item) =>
+			const lane = expandedLanes.find((item) =>
 				taskInLane({ ...originalTask.current!, ...nextPlacement }, item),
 			)
 			if (!lane || !canDropInLane(originalTask.current, lane)) {
@@ -415,12 +425,12 @@ function Board({
 		const finalPlacement = grouped
 			? keyboardSession.current
 				? keyboardDrop.current
-				: lanePlacement(dragColumns.current, lanes, event, activeTaskId)
+				: lanePlacement(dragColumns.current, expandedLanes, event, activeTaskId)
 			: (getDragPlacement(dragColumns.current, event, activeTaskId) ??
 				latestPlacementRef.current)
 		let finalLane: BoardLane | undefined
 		if (grouped && finalPlacement) {
-			finalLane = lanes.find(
+			finalLane = expandedLanes.find(
 				(item) =>
 					originalTask.current &&
 					taskInLane({ ...originalTask.current, ...finalPlacement }, item),
@@ -470,14 +480,14 @@ function Board({
 			return
 		const next = keyboardLanePlacement(
 			dragColumns.current,
-			lanes,
+			expandedLanes,
 			keyboardDrop.current,
 			originalTask.current,
 			event.code,
 		)
 		if (!next) return
 		event.preventDefault()
-		const lane = lanes.find((item) =>
+		const lane = expandedLanes.find((item) =>
 			taskInLane({ ...originalTask.current!, ...next }, item),
 		)!
 		const nextColumns = moveTaskInLane(dragColumns.current, next, lane)
@@ -489,11 +499,22 @@ function Board({
 		return rect ? { x: rect.left, y: rect.top } : undefined
 	}
 
+	const expandedLaneCollision: CollisionDetection = (args) =>
+		swimlaneCollision({
+			...args,
+			droppableContainers: args.droppableContainers.filter((container) => {
+				const laneKey =
+					parseBoardCellId(String(container.id))?.laneKey ??
+					container.data.current?.laneKey
+				return typeof laneKey !== 'string' || expandedLaneKeys.has(laneKey)
+			}),
+		})
+
 	return (
 		<>
 			<DndContext
 				sensors={sensors}
-				collisionDetection={grouped ? swimlaneCollision : closestCorners}
+				collisionDetection={grouped ? expandedLaneCollision : closestCorners}
 				onDragStart={handleDragStart}
 				onDragOver={handleDragOver}
 				onDragMove={handleDragOver}
@@ -539,6 +560,7 @@ function Board({
 											}
 											activeDragTaskId={activeTaskId}
 											disabled={isInteractionDisabled}
+											showDropHint={Boolean(onMoveTask)}
 											onConfigure={
 												onConfigureColumn ? () => onConfigureColumn(column.id) : undefined
 											}
@@ -549,31 +571,32 @@ function Board({
 								{grouped &&
 									!emptyState &&
 									lanes.map((lane) => {
+										const expanded = expandedLaneKeys.has(lane.key)
 										const projected = laneColumns(renderedColumns, lane)
 										const pendingInLane = pendingTasks.filter((task) =>
 											taskInLane(task, lane),
 										)
 										const labelId = `${boardId}-${encodeURIComponent(lane.key)}`
 										return (
-											<section
+											<BoardLaneSection
 												key={lane.key}
-												aria-labelledby={labelId}
-												className='mt-6 space-y-3'
+												labelId={labelId}
+												label={lane.label}
+												count={projected.reduce(
+													(count, column) => count + column.tasks.length,
+													pendingInLane.length,
+												)}
+												expanded={expanded}
+												disabled={activeTaskId !== null}
+												onExpandedChange={(open) => {
+													setCollapsedLaneKeys((current) => {
+														const next = new Set(current)
+														if (open) next.delete(lane.key)
+														else next.add(lane.key)
+														return next
+													})
+												}}
 											>
-												<div className='flex items-center gap-2 px-2'>
-													<h2
-														id={labelId}
-														className='text-xl font-semibold text-foreground'
-													>
-														{lane.label}
-													</h2>
-													<span className='text-sm text-muted-foreground'>
-														{projected.reduce(
-															(count, column) => count + column.tasks.length,
-															pendingInLane.length,
-														)}
-													</span>
-												</div>
 												{!lane.assignable && (
 													<p className='px-2 text-sm text-muted-foreground'>
 														Участник недоступен для новых назначений.
@@ -593,13 +616,14 @@ function Board({
 																lane={lane}
 																onOpenTask={onOpenTask}
 																activeDragTaskId={activeTaskId}
-																disabled={isInteractionDisabled}
+																disabled={isInteractionDisabled || !expanded}
+																showDropHint={Boolean(onMoveTask)}
 																dropDisabled={!canDropInLane(originalTask.current, lane)}
 															/>
 														</div>
 													))}
 												</div>
-											</section>
+											</BoardLaneSection>
 										)
 									})}
 								{emptyState && (
@@ -638,7 +662,7 @@ function Board({
 								boardColumnId={activeTask.boardColumnId}
 								laneKey={
 									grouped
-										? lanes.find((lane) => taskInLane(activeTask, lane))?.key
+										? expandedLanes.find((lane) => taskInLane(activeTask, lane))?.key
 										: undefined
 								}
 								onOpenTask={onOpenTask}

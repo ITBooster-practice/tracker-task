@@ -28,6 +28,7 @@ interface BoardColumnProps {
 	onCreateTask?: () => void
 	activeDragTaskId: string | null
 	disabled?: boolean
+	showDropHint?: boolean
 	onConfigure?: () => void
 	actionsDisabled?: boolean
 	totalTasks?: number
@@ -40,6 +41,7 @@ function BoardColumn({
 	onCreateTask,
 	activeDragTaskId,
 	disabled = false,
+	showDropHint,
 	onConfigure,
 	actionsDisabled = false,
 	headerOnly = false,
@@ -152,6 +154,7 @@ function BoardColumn({
 					onOpenTask={onOpenTask}
 					activeDragTaskId={activeDragTaskId}
 					disabled={disabled}
+					showDropHint={showDropHint}
 				/>
 			)}
 		</section>

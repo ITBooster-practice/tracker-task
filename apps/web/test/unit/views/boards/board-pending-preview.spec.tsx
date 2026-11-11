@@ -100,6 +100,42 @@ describe('pending board presentation', () => {
 		expect(screen.getByTestId('board-pending-task-local-1')).toBeDefined()
 	})
 
+	it.each(['none', 'priority', 'assignee'] as const)(
+		'keeps the empty-cell hint during a temporary interaction lock (%s)',
+		(grouping) => {
+			const columns = [
+				createBoardColumnFixture({
+					tasks: [createBoardTaskFixture({ assigneeId: null, assignee: null })],
+				}),
+				createBoardColumnFixture({ id: 'DONE', key: 'DONE', title: 'Готово', tasks: [] }),
+			]
+			const move = vi.fn()
+			const props = {
+				columns,
+				grouping,
+				lanes: buildBoardLanes(grouping, columns, []),
+				onOpenTask: vi.fn(),
+				onMoveTask: move,
+			}
+			const cell = () =>
+				grouping === 'none'
+					? screen.getByRole('heading', { name: 'Готово' }).closest('section')!
+					: screen.getByRole('group', {
+							name: `${grouping === 'priority' ? 'Высокий' : 'Без исполнителя'}: Готово`,
+						})
+			const { rerender } = render(<Board {...props} />)
+			expect(within(cell()).getByText('Перетащите карточку сюда')).toBeDefined()
+			rerender(<Board {...props} disableInteraction columnActionsDisabled />)
+			expect(within(cell()).getByText('Перетащите карточку сюда')).toBeDefined()
+			expect(within(cell()).queryByText('Нет задач')).toBeNull()
+			rerender(<Board {...props} />)
+			expect(within(cell()).getByText('Перетащите карточку сюда')).toBeDefined()
+			expect(move).not.toHaveBeenCalled()
+			rerender(<Board {...props} onMoveTask={undefined} />)
+			expect(within(cell()).getByText('Нет задач')).toBeDefined()
+		},
+	)
+
 	it.each(['priority', 'assignee'] as const)(
 		'counts and renders pending in its %s lane while keeping DnD data real',
 		(grouping) => {

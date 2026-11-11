@@ -261,6 +261,9 @@ export function BoardToolbar({
 			</Collapsible>
 			{chips.length > 0 && (
 				<div aria-label='Активные фильтры' className='flex flex-wrap items-center gap-2'>
+					<span className='shrink-0 text-sm font-normal leading-5 text-muted-foreground'>
+						Активные фильтры:
+					</span>
 					{chips.map((chip) => (
 						<Button
 							key={chip.label}

@@ -118,6 +118,24 @@ describe('BoardColumn', () => {
 		expect(screen.getByTestId('sortable-context').getAttribute('data-items')).toBe('')
 	})
 
+	it('сохраняет drop-подсказку при временной блокировке, оставляя droppable отключённым', () => {
+		const props = {
+			column: createBoardColumnFixture({ tasks: [] }),
+			activeDragTaskId: null,
+			onOpenTask: vi.fn(),
+			showDropHint: true,
+		}
+		const { rerender } = render(<BoardColumn {...props} />)
+		expect(screen.getByText('Перетащите карточку сюда')).toBeDefined()
+		rerender(<BoardColumn {...props} disabled />)
+		expect(screen.getByText('Перетащите карточку сюда')).toBeDefined()
+		expect(screen.queryByText('Нет задач')).toBeNull()
+		expect(getBoardColumnMockState().droppableCalls.at(-1)?.disabled).toBe(true)
+		rerender(<BoardColumn {...props} />)
+		expect(screen.getByText('Перетащите карточку сюда')).toBeDefined()
+		expect(getBoardColumnMockState().droppableCalls.at(-1)?.disabled).toBe(false)
+	})
+
 	it('при disabled показывает фильтр-empty state и передаёт disabled в droppable/cards', () => {
 		setBoardColumnIsOver(true)
 		const column = createBoardColumnFixture({
