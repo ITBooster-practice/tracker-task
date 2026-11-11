@@ -1,4 +1,4 @@
-import { Button, ChoiceGroup, ChoiceGroupItem } from '@repo/ui'
+import { Button, ChoiceGroup, ChoiceGroupItem, Separator } from '@repo/ui'
 import { Trash2, Undo2 } from '@repo/ui/icons'
 
 import type { ColumnDraft } from '../model/board-editor'
@@ -46,12 +46,17 @@ export function ColumnRemovalConfirmation({
 				disabled={disabled}
 			>
 				{targets.map((target) => (
-					<ChoiceGroupItem key={target.key} value={target.key}>
+					<ChoiceGroupItem
+						key={target.key}
+						value={target.key}
+						reserveIndicatorSpace={false}
+					>
 						{target.title || 'Новая колонка'}
 					</ChoiceGroupItem>
 				))}
 			</ChoiceGroup>
-			<div className='flex flex-wrap justify-end gap-3'>
+			<Separator />
+			<div className='flex flex-wrap justify-end gap-3 md:justify-start xl:justify-end'>
 				<Button type='button' variant='outline' onClick={onCancel} disabled={disabled}>
 					Отменить удаление
 				</Button>
@@ -101,7 +106,7 @@ export function ColumnRemovalSummary({
 				<Button
 					type='button'
 					variant='outline'
-					size='sm'
+					size='default'
 					onClick={onUndo}
 					disabled={disabled}
 					aria-label={`Отменить удаление колонки «${column.title}»`}
