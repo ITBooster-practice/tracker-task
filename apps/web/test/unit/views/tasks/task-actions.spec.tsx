@@ -236,41 +236,57 @@ describe('shared task details and editing', () => {
 			expect(await properties.findByText('На проверке')).toBeDefined()
 		}
 	})
-	it('shows the board context and properties before the description and closes from the footer', async () => {
-		holdOverlayExit()
-		current.status = 'BACKLOG'
-		current.boardColumnId = 'backlog'
-		details({ projectName: 'Проект', boardName: 'Основная доска' })
-		await screen.findByText('Контекст')
-		expect(screen.getByText('Проект / Основная доска')).toBeDefined()
-		const description = screen.getByRole('region', { name: 'Описание' })
-		expect(within(description).getByText('Контекст')).toBeDefined()
-		const properties = screen.getByRole('complementary', { name: 'Свойства задачи' })
-		expect(
-			within(properties).getByText('Обновлена').compareDocumentPosition(description) &
-				Node.DOCUMENT_POSITION_FOLLOWING,
-		).not.toBe(0)
-		expect(screen.getByRole('combobox', { name: 'Тип задачи' }).textContent).toContain(
-			'Баг',
-		)
-		await waitFor(() =>
-			expect(screen.getByRole('combobox', { name: 'Колонка' }).textContent).toContain(
-				'Бэклог',
-			),
-		)
-		expect(
-			screen.getByRole('button', { name: 'Скопировать код задачи' }).textContent,
-		).toBe('TT-task-act')
-		const content = screen.getByRole('dialog')
-		fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }))
-		expect(content.getAttribute('data-state')).toBe('closed')
-		expect(onClose).not.toHaveBeenCalled()
-		expect(content.isConnected).toBe(true)
-		completeOverlayExit(content)
-		await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
-		completeOverlayExit(content)
-		expect(onClose).toHaveBeenCalledOnce()
-	})
+	it.each([390, 1024, 1279, 1280, 1600])(
+		'orders details for the viewport and closes from the footer at %i px',
+		async (viewport) => {
+			width = viewport
+			holdOverlayExit()
+			current.status = 'BACKLOG'
+			current.boardColumnId = 'backlog'
+			details({ projectName: 'Проект', boardName: 'Основная доска' })
+			await screen.findByText('Контекст')
+			expect(screen.getByText('Проект / Основная доска')).toBeDefined()
+			const description = screen.getByRole('region', { name: 'Описание' })
+			expect(within(description).getByText('Контекст')).toBeDefined()
+			const properties = screen.getByRole('complementary', { name: 'Свойства задачи' })
+			const [first, second] =
+				viewport >= 1280 ? [description, properties] : [properties, description]
+			expect(
+				first!.compareDocumentPosition(second!) & Node.DOCUMENT_POSITION_FOLLOWING,
+			).not.toBe(0)
+			const dates = screen.getByLabelText('Даты задачи')
+			expect(within(dates).getByText('Создана')).toBeDefined()
+			expect(within(dates).getByText('Обновлена')).toBeDefined()
+			if (viewport >= 1280) {
+				expect(properties.contains(dates)).toBe(true)
+			} else {
+				expect(properties.contains(dates)).toBe(false)
+				expect(
+					description.compareDocumentPosition(dates) & Node.DOCUMENT_POSITION_FOLLOWING,
+				).not.toBe(0)
+			}
+			expect(screen.getByRole('combobox', { name: 'Тип задачи' }).textContent).toContain(
+				'Баг',
+			)
+			await waitFor(() =>
+				expect(screen.getByRole('combobox', { name: 'Колонка' }).textContent).toContain(
+					'Бэклог',
+				),
+			)
+			expect(
+				screen.getByRole('button', { name: 'Скопировать код задачи' }).textContent,
+			).toBe('TT-task-act')
+			const content = screen.getByRole('dialog')
+			fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }))
+			expect(content.getAttribute('data-state')).toBe('closed')
+			expect(onClose).not.toHaveBeenCalled()
+			expect(content.isConnected).toBe(true)
+			completeOverlayExit(content)
+			await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+			completeOverlayExit(content)
+			expect(onClose).toHaveBeenCalledOnce()
+		},
+	)
 	it('copies the displayed short code for task search and keeps the full ID in the tooltip', async () => {
 		current.id = '20064af7-8cc2-4e98-83d3-d793f0491234'
 		const writeText = vi.fn().mockResolvedValue(undefined)
