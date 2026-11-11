@@ -26,6 +26,32 @@ function TaskDate({ value }: { value: string | null }) {
 	)
 }
 
+export function TaskSystemDates({
+	task,
+}: {
+	task: Pick<Task, 'createdAt' | 'updatedAt'>
+}) {
+	return (
+		<dl
+			aria-label='Даты задачи'
+			className='space-y-3 border-t border-border pt-4 text-xs leading-4'
+		>
+			<div className='space-y-1'>
+				<dt className='text-muted-foreground'>Создана</dt>
+				<dd>
+					<TaskDate value={task.createdAt} />
+				</dd>
+			</div>
+			<div className='space-y-1'>
+				<dt className='text-muted-foreground'>Обновлена</dt>
+				<dd>
+					<TaskDate value={task.updatedAt} />
+				</dd>
+			</div>
+		</dl>
+	)
+}
+
 export function TaskDetailsProperties({
 	teamId,
 	projectId,
@@ -33,6 +59,7 @@ export function TaskDetailsProperties({
 	members,
 	canEdit,
 	busy,
+	showSystemDates,
 	onUpdate,
 }: {
 	teamId: string
@@ -41,6 +68,7 @@ export function TaskDetailsProperties({
 	members: readonly Pick<TeamMember, 'userId' | 'name' | 'email'>[]
 	canEdit: boolean
 	busy: boolean
+	showSystemDates: boolean
 	onUpdate: (data: UpdateTask) => void
 }) {
 	const columns = useTaskBoardColumns(teamId, projectId, task.boardColumnId)
@@ -62,13 +90,16 @@ export function TaskDetailsProperties({
 	const priority = taskPriorityChoices[task.priority]
 	const PriorityIcon = priority.Icon
 	return (
-		<aside aria-label='Свойства задачи' className='min-w-0 space-y-3.5'>
+		<aside
+			aria-label='Свойства задачи'
+			className='min-w-0 space-y-3.5 xl:space-y-5 xl:border-l xl:border-border xl:pl-6'
+		>
 			{canEdit && (
 				<p className='text-xs leading-4 text-muted-foreground'>
 					Тип, приоритет и колонка сохраняются сразу.
 				</p>
 			)}
-			<div className='grid min-w-0 grid-cols-2 gap-3.5'>
+			<div className='grid min-w-0 grid-cols-2 gap-3.5 xl:grid-cols-1 xl:gap-5'>
 				<div className='min-w-0 space-y-2'>
 					<p
 						id='task-detail-type-label'
@@ -174,7 +205,7 @@ export function TaskDetailsProperties({
 					)}
 				</div>
 			</div>
-			<div className='grid min-w-0 grid-cols-2 gap-3.5'>
+			<div className='grid min-w-0 grid-cols-2 gap-3.5 xl:grid-cols-1 xl:gap-5'>
 				<div className='min-w-0 space-y-2'>
 					<p className='text-xs leading-4 text-muted-foreground'>Исполнитель</p>
 					<div className='flex min-w-0 items-center gap-2'>
@@ -262,20 +293,7 @@ export function TaskDetailsProperties({
 					<p className='text-sm leading-5 text-muted-foreground'>Нет меток</p>
 				)}
 			</div>
-			<dl className='space-y-3 border-t border-border pt-4 text-xs leading-4'>
-				<div className='space-y-1'>
-					<dt className='text-muted-foreground'>Создана</dt>
-					<dd>
-						<TaskDate value={task.createdAt} />
-					</dd>
-				</div>
-				<div className='space-y-1'>
-					<dt className='text-muted-foreground'>Обновлена</dt>
-					<dd>
-						<TaskDate value={task.updatedAt} />
-					</dd>
-				</div>
-			</dl>
+			{showSystemDates && <TaskSystemDates task={task} />}
 		</aside>
 	)
 }

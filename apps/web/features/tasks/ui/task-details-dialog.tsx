@@ -14,6 +14,7 @@ import {
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
+	useMediaQuery,
 	useOverlayClose,
 } from '@repo/ui'
 import { Copy, Trash2, TriangleAlert } from '@repo/ui/icons'
@@ -25,7 +26,7 @@ import { isApiError } from '@/shared/lib/api/utils'
 
 import { TASK_TYPE_OPTIONS } from '../model/form'
 import { taskChoiceToneClasses, taskTypeChoices } from './task-choice-options'
-import { TaskDetailsProperties } from './task-details-properties'
+import { TaskDetailsProperties, TaskSystemDates } from './task-details-properties'
 import { TaskDialog } from './task-dialog'
 import { TaskEditDialog } from './task-edit-dialog'
 
@@ -97,6 +98,7 @@ export function TaskDetailsDialog({
 	onClose,
 	onPendingChange,
 }: TaskDetailsDialogProps) {
+	const desktop = useMediaQuery('(min-width: 1280px)')
 	const { open, close: closeOverlay, completeClose } = useOverlayClose(onClose)
 	const query = useTaskDetail(teamId, projectId, taskId)
 	const profile = useMe()
@@ -176,6 +178,37 @@ export function TaskDetailsDialog({
 				onClose={() => setEditing(false)}
 			/>
 		)
+	const properties = task && (
+		<TaskDetailsProperties
+			teamId={teamId}
+			projectId={projectId}
+			task={task}
+			members={members.data ?? []}
+			canEdit={canEdit}
+			busy={busy || confirmingDeletion}
+			showSystemDates={desktop}
+			onUpdate={(data) => {
+				void update(data)
+			}}
+		/>
+	)
+	const description = task && (
+		<div className='min-w-0 space-y-6'>
+			<section aria-labelledby='task-description-heading' className='space-y-2.5'>
+				<h2 id='task-description-heading' className='text-base leading-6 font-semibold'>
+					Описание
+				</h2>
+				<p className='text-base leading-6 whitespace-pre-wrap break-words text-muted-foreground'>
+					{task.description || 'Описание не добавлено.'}
+				</p>
+			</section>
+			{error && !confirmingDeletion && (
+				<p role='alert' className='text-sm text-destructive'>
+					{error}
+				</p>
+			)}
+		</div>
+	)
 	return (
 		<TaskDialog
 			open={open}
@@ -337,36 +370,10 @@ export function TaskDetailsDialog({
 						</Button>
 					</div>
 				) : (
-					<div className='min-w-0 space-y-7'>
-						<TaskDetailsProperties
-							teamId={teamId}
-							projectId={projectId}
-							task={task}
-							members={members.data ?? []}
-							canEdit={canEdit}
-							busy={busy || confirmingDeletion}
-							onUpdate={(data) => {
-								void update(data)
-							}}
-						/>
-						<div className='min-w-0 space-y-6'>
-							<section aria-labelledby='task-description-heading' className='space-y-2.5'>
-								<h2
-									id='task-description-heading'
-									className='text-base leading-6 font-semibold'
-								>
-									Описание
-								</h2>
-								<p className='text-base leading-6 whitespace-pre-wrap break-words text-muted-foreground'>
-									{task.description || 'Описание не добавлено.'}
-								</p>
-							</section>
-							{error && !confirmingDeletion && (
-								<p role='alert' className='text-sm text-destructive'>
-									{error}
-								</p>
-							)}
-						</div>
+					<div className='grid min-w-0 gap-7 xl:grid-cols-[minmax(0,1fr)_240px]'>
+						{desktop ? description : properties}
+						{desktop ? properties : description}
+						{!desktop && <TaskSystemDates task={task} />}
 					</div>
 				)}
 			</div>
