@@ -13,6 +13,7 @@ export default [
 
 	// Настройки TypeScript
 	{
+		files: ['**/*.{ts,tsx,mts,cts}'],
 		languageOptions: {
 			parser: tsParser,
 			parserOptions: {

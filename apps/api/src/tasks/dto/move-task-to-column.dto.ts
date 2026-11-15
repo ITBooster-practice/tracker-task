@@ -1,4 +1,8 @@
 import { moveTaskToColumnSchema } from '@repo/types'
-import { createZodDto } from 'nestjs-zod'
 
-export class MoveTaskToColumnDto extends createZodDto(moveTaskToColumnSchema) {}
+import type { z } from 'zod'
+
+export const moveTaskToColumnDtoSchema = moveTaskToColumnSchema.meta({
+	id: 'MoveTaskToColumnDto',
+})
+export type MoveTaskToColumnDto = z.infer<typeof moveTaskToColumnDtoSchema>

@@ -1,18 +1,17 @@
-import { ApiProperty } from '@nestjs/swagger'
-import { sendInvitationSchema, TeamRole } from '@repo/types'
-import { createZodDto } from 'nestjs-zod'
+import { sendInvitationSchema } from '@repo/types'
 
-export class SendInvitationDto extends createZodDto(sendInvitationSchema) {
-	@ApiProperty({
-		example: 'user@example.com',
-		description: 'Email пользователя для приглашения',
-	})
-	email: string
+import type { z } from 'zod'
 
-	@ApiProperty({
-		enum: ['ADMIN', 'MEMBER'],
-		example: 'MEMBER',
-		description: 'Роль в команде после принятия приглашения',
+export const sendInvitationDtoSchema = sendInvitationSchema
+	.safeExtend({
+		email: sendInvitationSchema.shape.email.meta({
+			examples: ['user@example.com'],
+			description: 'Email пользователя для приглашения',
+		}),
+		role: sendInvitationSchema.shape.role.meta({
+			examples: ['MEMBER'],
+			description: 'Роль в команде после принятия приглашения',
+		}),
 	})
-	role: Extract<TeamRole, 'ADMIN' | 'MEMBER'>
-}
+	.meta({ id: 'SendInvitationDto' })
+export type SendInvitationDto = z.infer<typeof sendInvitationDtoSchema>

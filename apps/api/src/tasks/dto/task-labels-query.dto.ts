@@ -1,12 +1,11 @@
-import { ApiPropertyOptional } from '@nestjs/swagger'
 import { taskLabelsQuerySchema } from '@repo/types'
-import { createZodDto } from 'nestjs-zod'
 
-export class TaskLabelsQueryDto extends createZodDto(taskLabelsQuerySchema) {
-	@ApiPropertyOptional({
-		example: 'backend',
-		maxLength: 100,
+import type { z } from 'zod'
+
+export const taskLabelsQueryDtoSchema = taskLabelsQuerySchema.safeExtend({
+	search: taskLabelsQuerySchema.shape.search.meta({
+		examples: ['backend'],
 		description: 'Буквальная подстрока в имени метки без учёта регистра',
-	})
-	search?: string
-}
+	}),
+})
+export type TaskLabelsQueryDto = z.infer<typeof taskLabelsQueryDtoSchema>

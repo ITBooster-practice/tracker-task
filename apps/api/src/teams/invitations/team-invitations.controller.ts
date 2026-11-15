@@ -24,9 +24,15 @@ import { Authorized } from '../../auth/decorators/authorized.decorator'
 import { Roles } from '../../auth/decorators/roles.decorator'
 import { RolesGuard } from '../../guards/roles.guard'
 import { TeamInvitationResponse } from './dto/invitation-response.dto'
-import { SendInvitationDto } from './dto/send-invitation.dto'
+import {
+	type SendInvitationDto,
+	sendInvitationDtoSchema,
+} from './dto/send-invitation.dto'
 import { TeamInvitationsService } from './team-invitations.service'
-import { PaginationQueryDto } from '../../common/dto/pagination-query.dto'
+import {
+	type PaginationQueryDto,
+	paginationQueryDtoSchema,
+} from '../../common/dto/pagination-query.dto'
 import { ApiPaginatedOkResponse } from '../../utils/swagger.util'
 
 @ApiTags('Team Invitations')
@@ -46,7 +52,7 @@ export class TeamInvitationsController {
 	sendInvitation(
 		@Param('id') teamId: string,
 		@Authorized('id') invitedById: string,
-		@Body() dto: SendInvitationDto,
+		@Body({ schema: sendInvitationDtoSchema }) dto: SendInvitationDto,
 	) {
 		return this.teamInvitationsService.sendInvitation(teamId, invitedById, dto)
 	}
@@ -63,7 +69,7 @@ export class TeamInvitationsController {
 	getTeamInvitations(
 		@Param('id') teamId: string,
 		@Authorized('id') actorId: string,
-		@Query() pagination: PaginationQueryDto,
+		@Query({ schema: paginationQueryDtoSchema }) pagination: PaginationQueryDto,
 	) {
 		return this.teamInvitationsService.getTeamInvitations(teamId, actorId, pagination)
 	}

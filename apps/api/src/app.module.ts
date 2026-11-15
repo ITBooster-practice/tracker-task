@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common'
-import { APP_PIPE, APP_INTERCEPTOR } from '@nestjs/core'
+import { APP_PIPE } from '@nestjs/core'
 import { ScheduleModule } from '@nestjs/schedule'
-import { ZodSerializerInterceptor } from 'nestjs-zod'
 
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module'
 
@@ -12,7 +11,7 @@ import { ConfigModule } from '@nestjs/config'
 import { PrismaModule } from '../prisma/prisma.module'
 import { AuthModule } from './auth/auth.module'
 import { TeamsModule } from './teams/teams.module'
-import { CustomZodValidationPipe } from './common/providers/zod-validation.provider'
+import { schemaValidationPipe } from './common/providers/schema-validation.provider'
 import { RedisModule } from './common/redis/redis.module'
 import { ProjectsModule } from './projects/projects.module'
 import { TasksModule } from './tasks/tasks.module'
@@ -32,10 +31,6 @@ import { BoardsModule } from './boards/boards.module'
 		FeatureFlagsModule,
 	],
 	controllers: [AppController],
-	providers: [
-		AppService,
-		{ provide: APP_PIPE, useClass: CustomZodValidationPipe },
-		{ provide: APP_INTERCEPTOR, useClass: ZodSerializerInterceptor },
-	],
+	providers: [AppService, { provide: APP_PIPE, useValue: schemaValidationPipe }],
 })
 export class AppModule {}

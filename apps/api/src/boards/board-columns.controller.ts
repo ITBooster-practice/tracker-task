@@ -26,10 +26,13 @@ import { Authorized } from '../auth/decorators/authorized.decorator'
 import { RequireFeatures } from '../feature-flags/feature.guard'
 import { BoardColumnsService } from './board-columns.service'
 import { BoardColumnResponseDto } from './dto/board-response.dto'
-import { CreateColumnDto } from './dto/create-column.dto'
-import { DeleteColumnDto } from './dto/delete-column.dto'
-import { ReorderColumnsDto } from './dto/reorder-columns.dto'
-import { UpdateColumnDto } from './dto/update-column.dto'
+import { type CreateColumnDto, createColumnDtoSchema } from './dto/create-column.dto'
+import { type DeleteColumnDto, deleteColumnDtoSchema } from './dto/delete-column.dto'
+import {
+	type ReorderColumnsDto,
+	reorderColumnsDtoSchema,
+} from './dto/reorder-columns.dto'
+import { type UpdateColumnDto, updateColumnDtoSchema } from './dto/update-column.dto'
 
 @ApiTags('Board columns')
 @ApiBearerAuth()
@@ -51,7 +54,7 @@ export class BoardColumnsController {
 	create(
 		@Param('boardId') boardId: string,
 		@Authorized('id') userId: string,
-		@Body() dto: CreateColumnDto,
+		@Body({ schema: createColumnDtoSchema }) dto: CreateColumnDto,
 	) {
 		return this.columnsService.create(boardId, userId, dto)
 	}
@@ -62,7 +65,7 @@ export class BoardColumnsController {
 	reorder(
 		@Param('boardId') boardId: string,
 		@Authorized('id') userId: string,
-		@Body() dto: ReorderColumnsDto,
+		@Body({ schema: reorderColumnsDtoSchema }) dto: ReorderColumnsDto,
 	) {
 		return this.columnsService.reorder(boardId, userId, dto)
 	}
@@ -74,7 +77,7 @@ export class BoardColumnsController {
 		@Param('boardId') boardId: string,
 		@Param('columnId') columnId: string,
 		@Authorized('id') userId: string,
-		@Body() dto: UpdateColumnDto,
+		@Body({ schema: updateColumnDtoSchema }) dto: UpdateColumnDto,
 	) {
 		return this.columnsService.update(boardId, columnId, userId, dto)
 	}
@@ -89,7 +92,7 @@ export class BoardColumnsController {
 		@Param('boardId') boardId: string,
 		@Param('columnId') columnId: string,
 		@Authorized('id') userId: string,
-		@Body() dto: DeleteColumnDto,
+		@Body({ schema: deleteColumnDtoSchema }) dto: DeleteColumnDto,
 	) {
 		return this.columnsService.remove(boardId, columnId, userId, dto)
 	}

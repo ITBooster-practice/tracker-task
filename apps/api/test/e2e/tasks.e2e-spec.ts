@@ -2,7 +2,6 @@ import type { Server } from 'http'
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import { INestApplication } from '@nestjs/common'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
-import { cleanupOpenApiDoc } from 'nestjs-zod'
 import request from 'supertest'
 import type { Redis } from 'ioredis'
 import type { BoardView } from '@repo/types'
@@ -611,11 +610,9 @@ describe('Tasks (e2e)', () => {
 
 	describe('GET /teams/:teamId/projects/:projectId/tasks', () => {
 		it('publishes the list query contract and task type in Swagger', () => {
-			const document = cleanupOpenApiDoc(
-				SwaggerModule.createDocument(
-					app,
-					new DocumentBuilder().setTitle('Tasks').setVersion('1').build(),
-				),
+			const document = SwaggerModule.createDocument(
+				app,
+				new DocumentBuilder().setTitle('Tasks').setVersion('1').build(),
 			)
 			const parameters =
 				document.paths['/teams/{teamId}/projects/{projectId}/tasks'].get?.parameters

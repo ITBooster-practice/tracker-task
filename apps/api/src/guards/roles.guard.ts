@@ -18,7 +18,8 @@ export class RolesGuard implements CanActivate {
 	) {}
 
 	private getTeamId(request: Request): string | null {
-		return request.params['teamId'] ?? request.params['id'] ?? null
+		const teamId = request.params['teamId'] ?? request.params['id']
+		return typeof teamId === 'string' ? teamId : null
 	}
 
 	async canActivate(context: ExecutionContext): Promise<boolean> {

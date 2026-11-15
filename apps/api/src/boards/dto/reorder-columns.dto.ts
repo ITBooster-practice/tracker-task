@@ -1,4 +1,8 @@
 import { reorderColumnsSchema } from '@repo/types'
-import { createZodDto } from 'nestjs-zod'
 
-export class ReorderColumnsDto extends createZodDto(reorderColumnsSchema) {}
+import type { z } from 'zod'
+
+export const reorderColumnsDtoSchema = reorderColumnsSchema.meta({
+	id: 'ReorderColumnsDto',
+})
+export type ReorderColumnsDto = z.infer<typeof reorderColumnsDtoSchema>

@@ -3,7 +3,6 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import { FEATURE_KEYS, type BoardListItem, type UpdateBoard } from '@repo/types'
 import type { Server } from 'node:http'
 import type { Redis } from 'ioredis'
-import { cleanupOpenApiDoc } from 'nestjs-zod'
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { PrismaService } from '../../prisma/prisma.service'
@@ -1038,11 +1037,9 @@ describe('Boards (e2e)', () => {
 	})
 
 	it('publishes board routes, shared request validation and column responses in Swagger', () => {
-		const document = cleanupOpenApiDoc(
-			SwaggerModule.createDocument(
-				app,
-				new DocumentBuilder().setTitle('Boards').setVersion('1').build(),
-			),
+		const document = SwaggerModule.createDocument(
+			app,
+			new DocumentBuilder().setTitle('Boards').setVersion('1').build(),
 		)
 		const collection = document.paths['/teams/{teamId}/projects/{projectId}/boards']
 		const resource =

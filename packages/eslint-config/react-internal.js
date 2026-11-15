@@ -26,7 +26,9 @@ export const config = [
 		},
 		settings: { react: { version: 'detect' } },
 		rules: {
-			...pluginReactHooks.configs.recommended.rules,
+			// Сохраняем правила Hooks проекта; рекомендации React Compiler подключаются отдельно.
+			'react-hooks/rules-of-hooks': 'error',
+			'react-hooks/exhaustive-deps': 'warn',
 			// React scope больше не требуется с новым JSX трансформом.
 			'react/react-in-jsx-scope': 'off',
 		},

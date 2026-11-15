@@ -7,7 +7,6 @@ import {
 	SwaggerModule,
 	getSchemaPath,
 } from '@nestjs/swagger'
-import { cleanupOpenApiDoc } from 'nestjs-zod'
 import { getSwaggerConfig } from 'src/auth/config/swagger.config'
 
 class PaginationMetaDto {
@@ -51,7 +50,7 @@ export function setupSwagger(app: INestApplication) {
 
 	const document = SwaggerModule.createDocument(app, config)
 
-	SwaggerModule.setup('api/docs', app, cleanupOpenApiDoc(document), {
+	SwaggerModule.setup('api/docs', app, document, {
 		jsonDocumentUrl: '/swagger.json',
 		yamlDocumentUrl: '/swagger.yaml',
 		swaggerOptions: {

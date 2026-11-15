@@ -9,7 +9,10 @@ import {
 	TeamInvitationResponse,
 } from './dto/invitation-response.dto'
 import { TeamInvitationsService } from './team-invitations.service'
-import { PaginationQueryDto } from '../../common/dto/pagination-query.dto'
+import {
+	type PaginationQueryDto,
+	paginationQueryDtoSchema,
+} from '../../common/dto/pagination-query.dto'
 import { ApiPaginatedOkResponse } from '../../utils/swagger.util'
 
 @ApiTags('Invitations')
@@ -28,7 +31,7 @@ export class InvitationsController {
 	getMyInvitations(
 		@Authorized('id') userId: string,
 		@Authorized('email') userEmail: string,
-		@Query() pagination: PaginationQueryDto,
+		@Query({ schema: paginationQueryDtoSchema }) pagination: PaginationQueryDto,
 	) {
 		return this.teamInvitationsService.getMyInvitations(userId, userEmail, pagination)
 	}

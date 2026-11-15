@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import * as nodemailer from 'nodemailer'
+import type * as nodemailer from 'nodemailer'
 import type { MailProvider } from '../mail.provider'
 import type { MailPayload } from '../mail.types'
 import { SMTP_TRANSPORT } from '../mail.constants'

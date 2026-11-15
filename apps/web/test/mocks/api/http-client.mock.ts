@@ -1,12 +1,12 @@
-import { vi, type MockedFunction } from 'vitest'
+import { vi, type Mock } from 'vitest'
 
 type ApiClient = typeof import('@/shared/lib/api/client').client
 
 type MockedApiClient = {
-	get: MockedFunction<ApiClient['get']>
-	post: MockedFunction<ApiClient['post']>
-	patch: MockedFunction<ApiClient['patch']>
-	delete: MockedFunction<ApiClient['delete']>
+	get: Mock<ApiClient['get']>
+	post: Mock<ApiClient['post']>
+	patch: Mock<ApiClient['patch']>
+	delete: Mock<ApiClient['delete']>
 }
 
 export const mockApiClient: MockedApiClient = {

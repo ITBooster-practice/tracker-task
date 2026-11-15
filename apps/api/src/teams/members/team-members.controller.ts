@@ -20,12 +20,15 @@ import {
 } from '@nestjs/swagger'
 
 import { TeamMembersService } from './team-members.service'
-import { ChangeRoleDto } from './dto/change-role.dto'
+import { type ChangeRoleDto, changeRoleDtoSchema } from './dto/change-role.dto'
 import { MemberResponse } from './dto/member-response.dto'
 import { Authorization } from '../../auth/decorators/authorization.decorator'
 import { Authorized } from '../../auth/decorators/authorized.decorator'
 import { Roles } from '../../auth/decorators/roles.decorator'
-import { PaginationQueryDto } from '../../common/dto/pagination-query.dto'
+import {
+	type PaginationQueryDto,
+	paginationQueryDtoSchema,
+} from '../../common/dto/pagination-query.dto'
 import { RolesGuard } from '../../guards/roles.guard'
 import { ApiPaginatedOkResponse } from '../../utils/swagger.util'
 
@@ -44,7 +47,7 @@ export class TeamMembersController {
 	getMembers(
 		@Param('id') teamId: string,
 		@Authorized('id') userId: string,
-		@Query() pagination: PaginationQueryDto,
+		@Query({ schema: paginationQueryDtoSchema }) pagination: PaginationQueryDto,
 	) {
 		return this.teamMembersService.getMembers(teamId, userId, pagination)
 	}
@@ -63,7 +66,7 @@ export class TeamMembersController {
 		@Param('id') teamId: string,
 		@Param('userId') targetUserId: string,
 		@Authorized('id') actorId: string,
-		@Body() dto: ChangeRoleDto,
+		@Body({ schema: changeRoleDtoSchema }) dto: ChangeRoleDto,
 	) {
 		return this.teamMembersService.changeRole(teamId, actorId, targetUserId, dto)
 	}
