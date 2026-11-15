@@ -302,6 +302,69 @@ describe('ProjectBoardPageView', () => {
 		vi.useRealTimers()
 	})
 
+	it('на мобильном показывает одну колонку и создаёт задачу в выбранной колонке', async () => {
+		vi.stubGlobal('matchMedia', () => ({
+			matches: false,
+			addEventListener() {},
+			removeEventListener() {},
+		}))
+		const view = movableView()
+		tasksServiceMock.getBoard.mockResolvedValue(view)
+		render(<ProjectBoardPageView teamId='team-1' projectId='project-1' />, {
+			wrapper: Wrapper,
+		})
+		await screen.findByRole('button', { name: 'Задача из API' })
+		expect(boardState.current).toBeNull()
+		fireEvent.click(screen.getByRole('button', { name: 'Готово: 0 задач' }))
+		expect(screen.queryByRole('button', { name: 'Задача из API' })).toBeNull()
+		expect(screen.getByRole('heading', { name: 'Готово' })).toBeDefined()
+		fireEvent.click(screen.getByRole('button', { name: 'Задача' }))
+		fireEvent.change(await screen.findByLabelText('Название'), {
+			target: { value: 'Мобильная задача' },
+		})
+		fireEvent.submit(screen.getByLabelText('Название').closest('form')!)
+		await waitFor(() =>
+			expect(tasksServiceMock.create).toHaveBeenCalledWith(
+				'team-1',
+				'project-1',
+				expect.objectContaining({ title: 'Мобильная задача', boardColumnId: 'target' }),
+			),
+		)
+	})
+	it('мобильные фильтры сохраняют условия только после применения', async () => {
+		vi.stubGlobal('CSS', { ...globalThis.CSS, escape: (value: string) => value })
+		vi.stubGlobal('matchMedia', () => ({
+			matches: false,
+			addEventListener() {},
+			removeEventListener() {},
+		}))
+		render(<ProjectBoardPageView teamId='team-1' projectId='project-1' />, {
+			wrapper: Wrapper,
+		})
+		await screen.findByRole('button', { name: 'Задача из API' })
+		fireEvent.click(screen.getByRole('button', { name: 'Фильтры' }))
+		fireEvent.click(await screen.findByRole('radio', { name: 'Баг' }))
+		expect(new URLSearchParams(window.location.search).has('type')).toBe(false)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Закрыть фильтры без применения' }),
+		)
+		const drawer = screen.getByRole('dialog', { name: 'Фильтры' })
+		const exit = new Event('animationend', { bubbles: true })
+		Object.defineProperty(exit, 'animationName', {
+			value: window.getComputedStyle(drawer).animationName,
+		})
+		fireEvent(drawer, exit)
+		await waitFor(() =>
+			expect(screen.queryByRole('dialog', { name: 'Фильтры' })).toBeNull(),
+		)
+		expect(new URLSearchParams(window.location.search).has('type')).toBe(false)
+		fireEvent.click(screen.getByRole('button', { name: 'Фильтры' }))
+		fireEvent.click(await screen.findByRole('radio', { name: 'Баг' }))
+		fireEvent.click(screen.getByRole('button', { name: /Показать/ }))
+		await waitFor(() =>
+			expect(new URLSearchParams(window.location.search).get('type')).toBe('BUG'),
+		)
+	})
 	it('из блока на доске открывает новый черновик и показывает сохранённую колонку', async () => {
 		render(<ProjectBoardPageView teamId='team-1' projectId='project-1' />, {
 			wrapper: Wrapper,

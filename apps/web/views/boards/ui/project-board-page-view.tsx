@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { type BoardView } from '@repo/types'
 import {
 	Button,
+	cn,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
@@ -14,6 +15,7 @@ import {
 	DropdownMenuTrigger,
 	EmptyState,
 	toast,
+	useMediaQuery,
 } from '@repo/ui'
 import { ChevronDown, ChevronLeft, ChevronRight, Plus, Settings2 } from '@repo/ui/icons'
 
@@ -47,6 +49,11 @@ import { BoardEmptyState } from './board-empty-state'
 import { BoardLoading } from './board-loading'
 import { BoardToolbar } from './board-toolbar'
 import { CreateBoardDialog } from './create-board-dialog'
+import { MobileBoardColumn } from './mobile-board-column'
+import { MobileBoardLoading } from './mobile-board-loading'
+import { MobileBoardNavigation } from './mobile-board-navigation'
+import { MobileBoardToolbar } from './mobile-board-toolbar'
+import { MobileBoardViewMenu } from './mobile-board-view-menu'
 
 interface ProjectBoardPageViewProps {
 	teamId: string
@@ -60,6 +67,7 @@ function ProjectBoardContent({
 	projectName,
 	renderHeader,
 	canManage,
+	mobile,
 	refreshing,
 	refreshFailed,
 	onRetry,
@@ -68,8 +76,13 @@ function ProjectBoardContent({
 	view: BoardView
 	teamId: string
 	projectName?: string
-	renderHeader: (actions?: ReactNode, taskCount?: string) => ReactNode
+	renderHeader: (
+		actions?: ReactNode,
+		taskCount?: string,
+		mobileActions?: ReactNode,
+	) => ReactNode
 	canManage: boolean
+	mobile: boolean
 	refreshing: boolean
 	refreshFailed: boolean
 	onRetry: () => void
@@ -78,6 +91,7 @@ function ProjectBoardContent({
 	const taskDialog = useTaskDialogRoute()
 	const [createColumnId, setCreateColumnId] = useState<string | null>(null)
 	const [taskBusy, setTaskBusy] = useState(false)
+	const [selectedColumnId, setSelectedColumnId] = useState<string>()
 	const [editor, setEditor] = useState<{
 		columnId?: string
 		addColumnOnOpen?: true
@@ -158,6 +172,8 @@ function ProjectBoardContent({
 		() => filterProjectBoardColumns(columns, effectiveFilters, filterTime),
 		[columns, effectiveFilters, filterTime],
 	)
+	const selectedColumn =
+		visibleColumns.find((column) => column.id === selectedColumnId) ?? visibleColumns[0]
 	const lanes = useMemo(
 		() => buildBoardLanes(grouping, columns, assignees, pendingTasks),
 		[grouping, columns, assignees, pendingTasks],
@@ -265,57 +281,98 @@ function ProjectBoardContent({
 
 	return (
 		<>
-			{renderHeader(
+			{!mobile && (
 				<>
-					{canManage && (
-						<Button
-							id={`board-settings-${view.board.id}`}
-							variant='outline'
-							disabled={isMutating || moveTask.isPending}
-							onClick={() => setEditor({})}
-						>
-							<Settings2 aria-hidden />
-							Настроить доску
-						</Button>
+					{renderHeader(
+						<>
+							{canManage && (
+								<Button
+									id={`board-settings-${view.board.id}`}
+									variant='outline'
+									disabled={isMutating || moveTask.isPending}
+									onClick={() => setEditor({})}
+								>
+									<Settings2 aria-hidden />
+									Настроить доску
+								</Button>
+							)}
+							{createColumns.length > 0 && (
+								<Button
+									onClick={() => openCreateForm()}
+									disabled={isMutating || moveTask.isPending}
+								>
+									<Plus aria-hidden='true' />
+									Создать задачу
+								</Button>
+							)}
+						</>,
+						hasProjectBoardFilters(effectiveFilters)
+							? `${visibleTasks} из ${formatBoardTaskCount(totalTasks, 'genitive')}`
+							: `${formatBoardTaskCount(serverTaskCount)}${pendingTasks.length ? ` + ${formatPendingBoardTaskCount(pendingTasks.length)}` : ''}`,
 					)}
-					{createColumns.length > 0 && (
-						<Button
-							onClick={() => openCreateForm()}
-							disabled={isMutating || moveTask.isPending}
-						>
-							<Plus aria-hidden='true' />
-							Создать задачу
-						</Button>
-					)}
-				</>,
-				hasProjectBoardFilters(effectiveFilters)
-					? `${visibleTasks} из ${formatBoardTaskCount(totalTasks, 'genitive')}`
-					: `${formatBoardTaskCount(serverTaskCount)}${pendingTasks.length ? ` + ${formatPendingBoardTaskCount(pendingTasks.length)}` : ''}`,
+					<BoardToolbar
+						resultText={
+							pendingTasks.length
+								? 'Сохраняем новую задачу…'
+								: refreshing
+									? 'Обновляем · пока показаны предыдущие данные'
+									: undefined
+						}
+						currentUserId={currentUserId}
+						totalTasks={totalTasks}
+						visibleTasks={visibleTasks}
+						grouping={grouping}
+						onGroupingChange={setGrouping}
+						filters={filters}
+						assigneeOptions={assigneeOptions}
+						onChange={updateFilters}
+						onReset={clearFilters}
+						searchRef={searchInput}
+						assigneesPending={membersQuery.isPending}
+						assigneesError={membersQuery.isError}
+						onRetryAssignees={() => {
+							void membersQuery.refetch()
+						}}
+					/>
+				</>
 			)}
-			<BoardToolbar
-				resultText={
-					pendingTasks.length
-						? 'Сохраняем новую задачу…'
-						: refreshing
-							? 'Обновляем · пока показаны предыдущие данные'
-							: undefined
-				}
-				currentUserId={currentUserId}
-				totalTasks={totalTasks}
-				visibleTasks={visibleTasks}
-				grouping={grouping}
-				onGroupingChange={setGrouping}
-				filters={filters}
-				assigneeOptions={assigneeOptions}
-				onChange={updateFilters}
-				onReset={clearFilters}
-				searchRef={searchInput}
-				assigneesPending={membersQuery.isPending}
-				assigneesError={membersQuery.isError}
-				onRetryAssignees={() => {
-					void membersQuery.refetch()
-				}}
-			/>
+			{mobile && (
+				<div className='flex shrink-0 flex-col gap-3.5 px-4 pt-[18px] pb-3.5'>
+					{renderHeader(
+						undefined,
+						undefined,
+						<MobileBoardViewMenu
+							grouping={grouping}
+							onGroupingChange={setGrouping}
+							canManage={canManage}
+							onConfigureBoard={() => setEditor({})}
+							onAddColumn={() => setEditor({ addColumnOnOpen: true })}
+							disabled={isMutating || moveTask.isPending}
+						/>,
+					)}
+					<MobileBoardToolbar
+						filters={filters}
+						onChange={updateFilters}
+						onReset={clearFilters}
+						searchRef={searchInput}
+						assigneeOptions={assigneeOptions}
+						assigneesPending={membersQuery.isPending}
+						assigneesError={membersQuery.isError}
+						onRetryAssignees={() => {
+							void membersQuery.refetch()
+						}}
+						currentUserId={currentUserId}
+						boardName={view.board.name}
+						columns={columns}
+						pendingTasks={pendingTasks}
+						selectedColumnId={selectedColumn?.id}
+						now={now}
+						resultText={
+							refreshing ? 'Обновляем · пока показаны предыдущие данные' : undefined
+						}
+					/>
+				</div>
+			)}
 			{refreshFailed && (
 				<div
 					role='alert'
@@ -340,7 +397,32 @@ function ProjectBoardContent({
 					Сохраняем положение задачи
 				</span>
 			)}
-			{columns.length > 0 && (
+			{mobile && selectedColumn && (
+				<MobileBoardColumn
+					column={selectedColumn}
+					pendingTasks={visiblePendingTasks}
+					grouping={grouping}
+					lanes={lanes}
+					onOpenTask={taskDialog.open}
+					onCreateTask={() => openCreateForm(selectedColumn.id)}
+					onClearFilters={clearFilters}
+					hasFilters={hasProjectBoardFilters(effectiveFilters)}
+					disabled={isMutating || moveTask.isPending}
+				/>
+			)}
+			{mobile && (
+				<MobileBoardNavigation
+					columns={visibleColumns}
+					pendingTasks={visiblePendingTasks}
+					selectedColumnId={selectedColumn?.id}
+					onSelect={setSelectedColumnId}
+					onCreateTask={
+						selectedColumn ? () => openCreateForm(selectedColumn.id) : undefined
+					}
+					disabled={isMutating || moveTask.isPending}
+				/>
+			)}
+			{!mobile && columns.length > 0 && (
 				<Board
 					pendingTasks={visiblePendingTasks}
 					emptyState={
@@ -424,6 +506,7 @@ function ProjectBoardContent({
 }
 
 function ProjectBoardPage({ teamId, projectId, boardId }: ProjectBoardPageViewProps) {
+	const tabletOrLarger = useMediaQuery('(min-width: 768px)')
 	const router = useRouter()
 	const userId = useUserStore((state) => state.user?.id)
 	const memberQuery = useTeamMemberOptions(teamId, true)
@@ -463,116 +546,158 @@ function ProjectBoardPage({ teamId, projectId, boardId }: ProjectBoardPageViewPr
 		else void boardQuery.refetch()
 	}
 
-	const renderHeader = (actions?: ReactNode, taskCount?: string) => (
-		<>
-			<PageHeader
-				actions={actions}
-				title={
-					<span className='inline-flex max-w-full flex-wrap items-center gap-3'>
-						<DropdownMenu>
-							<DropdownMenuTrigger asChild>
-								<Button
-									type='button'
-									variant='outline'
-									className='min-w-0 max-w-full justify-start gap-2.5 border-border bg-card px-2.5 py-0 text-left text-[30px] leading-8 font-semibold tracking-[inherit] shadow-none'
-									title='Переключить доску'
-								>
-									<span className='truncate py-1'>{boardName}</span>
-									<ChevronDown aria-hidden className='size-5 shrink-0' />
-								</Button>
-							</DropdownMenuTrigger>
-							<DropdownMenuContent
-								align='start'
-								className='w-(--radix-dropdown-menu-trigger-width) min-w-0 max-w-(--radix-dropdown-menu-content-available-width)'
-							>
-								{boardsQuery.data?.map((board) => (
-									<DropdownMenuItem
-										key={board.id}
-										onSelect={() => openBoard(board.id)}
-										aria-current={board.id === selectedBoard?.id ? 'page' : undefined}
-									>
-										<span className='min-w-0 flex-1 truncate'>{board.name}</span>
-										<span className='shrink-0 text-xs whitespace-nowrap text-muted-foreground'>
-											{board.taskCount} задач
-										</span>
-									</DropdownMenuItem>
-								))}
-								{canManage && (
-									<>
-										<DropdownMenuSeparator />
-										<DropdownMenuItem onSelect={() => setCreatingBoard(true)}>
-											<Plus aria-hidden />
-											Создать доску
-										</DropdownMenuItem>
-									</>
-								)}
-							</DropdownMenuContent>
-						</DropdownMenu>
-						<span
-							aria-hidden
-							className='text-sm font-normal tracking-normal text-muted-foreground'
-						>
-							{isLoading
-								? 'Загрузка…'
-								: (taskCount ??
-									formatBoardTaskCount(
-										boardQuery.data?.columns.reduce(
-											(total, column) => total + column.tasks.length,
-											0,
-										) ??
-											selectedBoard?.taskCount ??
-											0,
-									))}
-							{!isLoading && refreshing && ' · обновление'}
-						</span>
-					</span>
-				}
-				description={
-					boardQuery.data?.board.description ||
-					'Задачи проекта по этапам: от бэклога до готового результата.'
-				}
-				navigation={
-					<nav
-						aria-label='Хлебные крошки'
-						className='flex flex-wrap items-center gap-2 text-sm leading-5 text-muted-foreground'
+	const boardPicker = (mobile = false) => (
+		<DropdownMenu>
+			<DropdownMenuTrigger asChild>
+				<Button
+					type='button'
+					variant={mobile ? 'ghost' : 'outline'}
+					className={cn(
+						'min-w-0 max-w-full justify-start gap-2.5 border-border bg-card px-2.5 py-0 text-left text-[30px] leading-8 font-semibold tracking-[inherit] shadow-none',
+						mobile && 'flex-1 border-0 bg-transparent px-0 text-[22px] leading-7',
+					)}
+					title='Переключить доску'
+					aria-label={mobile ? 'Выбрать доску' : undefined}
+				>
+					<span className='truncate py-1'>{boardName}</span>
+					<ChevronDown aria-hidden className='size-5 shrink-0' />
+				</Button>
+			</DropdownMenuTrigger>
+			<DropdownMenuContent
+				align='start'
+				className={cn(
+					'w-(--radix-dropdown-menu-trigger-width) min-w-0 max-w-(--radix-dropdown-menu-content-available-width)',
+					mobile && 'w-[calc(100vw-32px)]',
+				)}
+			>
+				{boardsQuery.data?.map((board) => (
+					<DropdownMenuItem
+						key={board.id}
+						onSelect={() => openBoard(board.id)}
+						aria-current={board.id === selectedBoard?.id ? 'page' : undefined}
+						className={
+							mobile && board.id === selectedBoard?.id
+								? 'bg-primary/10 text-primary'
+								: undefined
+						}
 					>
-						<Link
-							href={ROUTES.teams}
-							className='hidden rounded-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:inline'
-						>
-							Команды
-						</Link>
-						<ChevronRight aria-hidden className='hidden size-4 shrink-0 sm:block' />
-						<Link
-							href={teamRoutes.projects(teamId)}
-							className='hidden rounded-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:inline'
-						>
-							Проекты
-						</Link>
-						<ChevronRight aria-hidden className='hidden size-4 shrink-0 sm:block' />
-						<Link
-							href={teamRoutes.project(teamId, projectId)}
-							className='inline-flex min-w-0 max-w-full items-center gap-2 rounded-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
-						>
-							<ChevronLeft aria-hidden className='size-4 shrink-0 sm:hidden' />
-							<span className='truncate'>{projectQuery.data?.name ?? 'Проект'}</span>
-						</Link>
-						<ChevronRight aria-hidden className='hidden size-4 shrink-0 sm:block' />
-						<span
-							aria-current='page'
-							className='hidden min-w-0 max-w-full font-semibold break-words text-foreground sm:inline'
-						>
-							{boardName}
+						<span className='min-w-0 flex-1 truncate'>{board.name}</span>
+						<span className='shrink-0 text-xs whitespace-nowrap text-muted-foreground'>
+							{board.taskCount} задач
 						</span>
-					</nav>
-				}
-			/>
-		</>
+					</DropdownMenuItem>
+				))}
+				{canManage && (
+					<>
+						<DropdownMenuSeparator />
+						<DropdownMenuItem onSelect={() => setCreatingBoard(true)}>
+							<Plus aria-hidden />
+							Создать доску
+						</DropdownMenuItem>
+					</>
+				)}
+			</DropdownMenuContent>
+		</DropdownMenu>
 	)
+	const renderHeader = (
+		actions?: ReactNode,
+		taskCount?: string,
+		mobileActions?: ReactNode,
+	) =>
+		!tabletOrLarger ? (
+			<div
+				className={cn(
+					'flex min-w-0 items-center gap-3',
+					!mobileActions && 'shrink-0 px-4 pt-[18px] pb-3.5',
+				)}
+			>
+				{boardPicker(true)}
+				{mobileActions ?? (
+					<Button type='button' variant='outline' disabled>
+						<Settings2 aria-hidden />
+						Вид
+					</Button>
+				)}
+			</div>
+		) : (
+			<>
+				<PageHeader
+					actions={actions}
+					title={
+						<span className='inline-flex max-w-full flex-wrap items-center gap-3'>
+							{boardPicker()}
+							<span
+								aria-hidden
+								className='text-sm font-normal tracking-normal text-muted-foreground'
+							>
+								{isLoading
+									? 'Загрузка…'
+									: (taskCount ??
+										formatBoardTaskCount(
+											boardQuery.data?.columns.reduce(
+												(total, column) => total + column.tasks.length,
+												0,
+											) ??
+												selectedBoard?.taskCount ??
+												0,
+										))}
+								{!isLoading && refreshing && ' · обновление'}
+							</span>
+						</span>
+					}
+					description={
+						boardQuery.data?.board.description ||
+						'Задачи проекта по этапам: от бэклога до готового результата.'
+					}
+					navigation={
+						<nav
+							aria-label='Хлебные крошки'
+							className='flex flex-wrap items-center gap-2 text-sm leading-5 text-muted-foreground'
+						>
+							<Link
+								href={ROUTES.teams}
+								className='hidden rounded-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:inline'
+							>
+								Команды
+							</Link>
+							<ChevronRight aria-hidden className='hidden size-4 shrink-0 sm:block' />
+							<Link
+								href={teamRoutes.projects(teamId)}
+								className='hidden rounded-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:inline'
+							>
+								Проекты
+							</Link>
+							<ChevronRight aria-hidden className='hidden size-4 shrink-0 sm:block' />
+							<Link
+								href={teamRoutes.project(teamId, projectId)}
+								className='inline-flex min-w-0 max-w-full items-center gap-2 rounded-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+							>
+								<ChevronLeft aria-hidden className='size-4 shrink-0 sm:hidden' />
+								<span className='truncate'>{projectQuery.data?.name ?? 'Проект'}</span>
+							</Link>
+							<ChevronRight aria-hidden className='hidden size-4 shrink-0 sm:block' />
+							<span
+								aria-current='page'
+								className='hidden min-w-0 max-w-full font-semibold break-words text-foreground sm:inline'
+							>
+								{boardName}
+							</span>
+						</nav>
+					}
+				/>
+			</>
+		)
 
 	return (
 		<div className='flex h-full min-h-0 flex-col overflow-hidden bg-background text-foreground'>
-			<div className='flex min-h-0 w-full flex-1 flex-col gap-4 overflow-y-auto px-4 py-5 sm:gap-6 sm:px-6'>
+			<div
+				className={cn(
+					'flex min-h-0 w-full flex-1 flex-col',
+					tabletOrLarger
+						? 'gap-4 overflow-y-auto px-4 py-5 sm:gap-6 sm:px-6'
+						: 'overflow-hidden',
+				)}
+			>
 				{(!selectedBoard || !boardQuery.data || hasError || isLoading) &&
 					renderHeader(
 						isLoading ? (
@@ -598,6 +723,8 @@ function ProjectBoardPage({ teamId, projectId, boardId }: ProjectBoardPageViewPr
 						description='Попробуйте повторить запрос.'
 						action={<Button onClick={retry}>Повторить</Button>}
 					/>
+				) : isLoading && !tabletOrLarger ? (
+					<MobileBoardLoading />
 				) : isLoading ? (
 					<BoardLoading
 						columns={selectedBoard?.columns}
@@ -645,6 +772,7 @@ function ProjectBoardPage({ teamId, projectId, boardId }: ProjectBoardPageViewPr
 						projectName={projectQuery.data?.name}
 						key={JSON.stringify([teamId, projectId, selectedBoard.id])}
 						canManage={canManage}
+						mobile={!tabletOrLarger}
 						view={boardQuery.data}
 						refreshing={refreshing}
 						refreshFailed={boardsQuery.isError || boardQuery.isError}
