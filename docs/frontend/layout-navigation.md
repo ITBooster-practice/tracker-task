@@ -52,7 +52,9 @@ apps/web/app/
 - `ui/sidebar/sidebar.tsx` — меню разделов, блок пользователя.
 - `ui/header/header.tsx` — toggle/sidebar-trigger, уведомления (заглушка), переключатель темы, профиль. Применение темы описано в [дизайн-системе](../design-system/README.md#цвета-и-темы).
 
-[ProfileLink](../../apps/web/widgets/main-layout/ui/header/profile-link.tsx) в header ведёт прямо в `ROUTES.profile`. Аватар и имя в sidebar также ведут в профиль; роль остаётся вне ссылок. `SidebarUser` передаёт ссылки через `renderProfileLink` общего UserSummary и вызывает `onNavigate`, чтобы закрыть мобильный Sheet при переходе.
+[ProfileLink](../../apps/web/widgets/main-layout/ui/header/profile-link.tsx) в header с 768px ведёт прямо в `ROUTES.profile`. Ниже 768px профиль доступен в открытом sidebar. В `MobileSidebarAccount` аватар и имя ведут в профиль через `renderProfileLink` общего UserSummary. Роль остаётся вне ссылок.
+
+До 768px Header одинаков на всех рабочих страницах: слева название текущего проекта, иначе команды, иначе «Tracker Task» (`sidebarWorkspace.title`), справа доступные уведомления, тема и кнопка sidebar. Данные берутся из общего с Sidebar `useWorkspaceContext`; размеры и сокращение длинного названия заданы в [дизайн-системе каркаса](../design-system/README.md#контейнеры-отступы-и-адаптивность).
 
 Для выхода используйте общий [LogoutButton](../../apps/web/features/auth/ui/logout-button.tsx) из `features/auth`: в sidebar он отображается отдельной иконкой, в личном кабинете — кнопкой в `PageHeader.actions`, включая загрузку и ошибку страницы. Все экземпляры блокируют повторный выход на время запроса. [useLogout](../../apps/web/shared/api/use-auth.ts) после успеха API очищает пользователя и контекст рабочей области, отменяет запросы, очищает кэш и переводит на `/login?clearAuth=1`. При ошибке кнопка показывает toast и позволяет повторить запрос; очистка и переход не выполняются.
 
@@ -66,19 +68,21 @@ apps/web/app/
 
 ### Пользователь и роль в Sidebar
 
-[SidebarUser](../../apps/web/widgets/main-layout/ui/sidebar/sidebar-user.tsx) получает профиль через `useMe`, команду через `useTeamDetail(teamId)` и проект через `useProjectDetail(teamId, projectId)`. Идентификаторы передаёт `Sidebar` из `useWorkspaceContext`; запросы деталей привязаны к аккаунту. Имя и инициалы готовят `getUserDisplayName` и `getNameInitials` из `shared/lib/user`.
+[SidebarUser](../../apps/web/widgets/main-layout/ui/sidebar/sidebar-user.tsx) при ширине меньше 768px и раскрытом sidebar показывает `MobileSidebarAccount` с UserSummary и кнопкой выхода. В остальных случаях он показывает кнопку выхода.
 
-Роль определяется по участнику `team.members` с идентификатором текущего пользователя: «Владелец», «Администратор» или «Участник». Контейнер проверяет совпадение `team.id`, `project.id` и `project.teamId` с выбранным контекстом. Это роль в команде, которая даёт доступ к проекту; отдельную роль проекта блок не назначает.
+Общий для `MobileSidebarAccount` и `ProfileLink` [useAccountSummary](../../apps/web/widgets/main-layout/model/use-account-summary.ts) получает профиль через `useMe`, команду через `useTeamDetail(teamId)` и проект через `useProjectDetail(teamId, projectId)`. Идентификаторы хук получает из `useWorkspaceContext`. Запросы деталей привязаны к аккаунту. Имя и инициалы готовят `getUserDisplayName` и `getNameInitials` из `shared/lib/user`.
+
+Роль определяется по участнику `team.members` с идентификатором текущего пользователя. Подпись принимает значения «Владелец команды», «Администратор» или «Участник команды». Хук проверяет совпадение `team.id`, `project.id` и `project.teamId` с выбранным контекстом. Это роль в команде, которая даёт доступ к проекту; отдельную роль проекта блок не назначает.
 
 Без выбранной команды, при загрузке или повторном запросе контекста, ошибке, несовпадении идентификаторов или отсутствии пользователя в составе команды блок показывает нейтральное «Роль не определена». На глобальных страницах роль определяется по сохранённой команде и проекту.
 
-Desktop, мобильный `<Sidebar forceOpen />` и свёрнутый sidebar используют один `SidebarUser` и презентационный [UserSummary из UI-kit](../../packages/ui/README.md#usersummary). Меняйте получение данных и правила контекста в `SidebarUser`, общую композицию — в `UserSummary`. Размеры и состояния заданы в [дизайн-системе](../design-system/README.md#usersummary).
+Меняйте получение данных и правила контекста в `useAccountSummary`, подключение мобильного блока — в `SidebarUser`, общую композицию — в презентационном [UserSummary из UI-kit](../../packages/ui/README.md#usersummary). Размеры и состояния заданы в [дизайн-системе](../design-system/README.md#usersummary).
 
 ## 3) Как работает сворачивание Sidebar
 
 ### Desktop-навигация
 
-На всех рабочих страницах постоянный sidebar и кнопка его сворачивания появляются с `xl` (1280px). Ниже 1280px кнопка меню открывает sidebar через Sheet. При ширине 768–1279px Header показывает название приложения «Tracker Task» из `sidebarWorkspace.title`; до 768px название скрыто. Норма адаптивности — в [дизайн-системе](../design-system/README.md#контейнеры-отступы-и-адаптивность).
+На всех рабочих страницах постоянный sidebar и кнопка его сворачивания появляются с `xl` (1280px). Ниже 1280px кнопка меню открывает sidebar через Sheet. При ширине 768–1279px Header показывает название приложения «Tracker Task» из `sidebarWorkspace.title`; ниже 768px шапка показывает контекст рабочей области. Норма адаптивности — в [дизайн-системе](../design-system/README.md#контейнеры-отступы-и-адаптивность).
 
 - Состояние хранится в Zustand store: `widgets/main-layout/model/sidebar/store.ts`.
 - Store имеет `isOpen`, `open`, `close`, `toggle`.
@@ -95,10 +99,10 @@ Desktop, мобильный `<Sidebar forceOpen />` и свёрнутый sideba
 ### Мобильная навигация
 
 - Ниже порога desktop-навигации aside скрыт, вместо него используется `MobileSidebarTrigger`.
-- `MobileSidebarTrigger` открывает `Sheet` слева.
+- `MobileSidebarTrigger` до 768px открывает полноэкранный `Sheet` справа; при 768–1279px — слева шириной 260px. С 1280px используется постоянный sidebar.
 - Внутрь `Sheet` рендерится `<Sidebar forceOpen />`:
   - мобильный сайдбар всегда в раскрытом виде,
-  - при переходе по доступной ссылке вызывается `onNavigate`, `Sheet` закрывается.
+  - выбор команды или проекта и переход по ссылке бренда или пункта меню вызывают `onNavigate` и закрывают `Sheet`.
 
 ## 4) Как собирается меню
 
