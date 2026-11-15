@@ -2,8 +2,8 @@
 
 ## Предварительные требования
 
-- Node.js >= 22
-- pnpm >= 10.29.3
+- Node.js 24.x
+- pnpm 12.21.0 (версия `packageManager` в корневом `package.json`)
 - Docker и Docker Compose (для Redis и Mailpit)
 - PostgreSQL >= 17+
 - pgAdmin (для управления PostgreSQL)
@@ -134,6 +134,15 @@ pnpm prisma:studio
 pnpm --filter api dev
 ```
 
+API использует `nest-cli.dev.json` и `tsconfig.dev.json`. Watch-сборка сохраняет результат в `apps/api/dist-dev`, включает incremental-компиляцию и хранит `tsconfig.dev.tsbuildinfo` в том же каталоге. Файлы declarations и declaration maps отключены. Production-сборка использует отдельный `dist`, который очищает `nest-cli.json` при сборке.
+
+Если нужно пересоздать dev-сборку, остановите API и из корня удалите её результат следующей командой. Она удаляет `apps/api/dist-dev` вместе с incremental-кэшем.
+
+```bash
+pnpm --filter api dev:clean
+pnpm --filter api dev
+```
+
 #### Frontend (Web)
 
 ```bash
@@ -162,6 +171,10 @@ pnpm lint             # Проверка кода линтером
 pnpm format           # Форматирование кода
 pnpm type-check       # Проверка типов TypeScript
 ```
+
+Команды проверки типов вызывают TypeScript 7 CLI через пакет `@typescript/native`, установленный как alias `npm:typescript@7.0.2`. Пакет с именем `typescript` — alias `npm:@typescript/typescript6@6.0.2`, который предоставляет compiler API для Nest builder `tsc`, Next.js и ESLint. При обновлении зависимостей сохраняйте эти назначения. API и web записывают отдельный кэш проверки TS7 в `node_modules/.cache/typescript/check-ts7.tsbuildinfo` своего приложения.
+
+Настройки workspace-зависимостей находятся в `pnpm-workspace.yaml`. `injectWorkspacePackages: true` размещает workspace-пакеты в `node_modules`, а `syncInjectedDepsAfterScripts: [build]` синхронизирует их после сборки. Эти настройки используются и при `pnpm deploy` для production-пакета API.
 
 ### Тестирование
 
@@ -251,7 +264,8 @@ pnpm install
 
 - [Работа с Git](./git.md)
 - [Общие соглашения](./common.md)
-- [Документация Prisma](../prisma/README.md)
+- [Prisma и работа с БД](../backend/prisma/README.md)
+
 <!-- - [Документация Backend](../backend/README.md)
 - [Документация Frontend](../frontend/README.md) -->
 

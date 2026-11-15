@@ -1,6 +1,6 @@
 # MailModule
 
-Инфраструктурный модуль для отправки email. Используется бизнес-модулями (например, `AuthModule`) для отправки писем пользователям.
+Модуль `apps/api/src/mail` отправляет письма через SMTP или Resend. Бизнес-модули, например `AuthModule`, вызывают методы `MailService`, а `mail.module.ts` выбирает провайдера.
 
 ## Архитектура
 
@@ -47,18 +47,32 @@ src/mail/
 
 ## Выбор провайдера: MAIL_TRANSPORT
 
-В `mail.module.ts` сборка провайдера сделана через фабрику:
+В `mail.module.ts` асинхронная фабрика загружает SDK выбранного транспорта через динамический `import`. Для SMTP она создаёт Nodemailer transport с таймаутами соединения, приветствия и сокета по 5000ms. Для Resend загружается клиент HTTP API.
 
-```ts
+```typescript
 {
-    provide: MAIL_PROVIDER,
-    useFactory: (configService: ConfigService) => {
-        const transport = configService.get<string>('MAIL_TRANSPORT', 'resend')
-        return transport === 'smtp'
-            ? new SmtpMailProvider(nodemailer.createTransport({ ... }))
-            : new ResendMailProvider(new Resend(configService.getOrThrow('RESEND_API_KEY')))
-    },
-    inject: [ConfigService],
+	provide: MAIL_PROVIDER,
+	useFactory: async (configService: ConfigService): Promise<MailProvider> => {
+		const transport = configService.get<string>('MAIL_TRANSPORT', 'resend')
+		if (transport === 'smtp') {
+			const { createTransport } = await import('nodemailer')
+			return new SmtpMailProvider(
+				createTransport({
+					host: configService.getOrThrow('MAIL_HOST'),
+					port: configService.get<number>('MAIL_PORT', 1025),
+					secure: false,
+					connectionTimeout: 5000,
+					greetingTimeout: 5000,
+					socketTimeout: 5000,
+				}),
+			)
+		}
+		const { Resend } = await import('resend')
+		return new ResendMailProvider(
+			new Resend(configService.getOrThrow('RESEND_API_KEY')),
+		)
+	},
+	inject: [ConfigService],
 }
 ```
 
@@ -81,8 +95,28 @@ src/mail/
 
 ```tsx
 // templates/team-invitation.email.tsx
-export const TeamInvitationEmail = ({ teamName, inviterName, invitationLink }: Props) => (
-	<Html>...</Html>
+import { Html, Link, Text } from 'react-email'
+
+interface Props {
+	teamName: string
+	inviterName: string
+	invitationLink: string
+	expiresIn: string
+}
+
+export const TeamInvitationEmail = ({
+	teamName,
+	inviterName,
+	invitationLink,
+	expiresIn,
+}: Props) => (
+	<Html lang='ru'>
+		<Text>
+			{inviterName} приглашает вас в команду {teamName}.
+		</Text>
+		<Link href={invitationLink}>Принять приглашение</Link>
+		<Text>Срок действия приглашения — {expiresIn}.</Text>
+	</Html>
 )
 ```
 
@@ -90,7 +124,12 @@ export const TeamInvitationEmail = ({ teamName, inviterName, invitationLink }: P
 
 ```typescript
 async sendTeamInvitationEmail(email: string, teamName: string, inviterName: string | null, token: string) {
-  const invitationLink = new URL(`/invitations/${token}`, WEB_APP_URL).toString()
+  const [{ render }, { TeamInvitationEmail }] = await Promise.all([
+    import('@react-email/render'),
+    import('./templates/team-invitation.email.js'),
+  ])
+  const webAppUrl = this.configService.getOrThrow<string>('WEB_APP_URL')
+  const invitationLink = new URL(`/invitations/${token}`, webAppUrl).toString()
   const html = await render(
     TeamInvitationEmail({
       teamName,
@@ -129,9 +168,9 @@ await this.mailService.sendTeamInvitationEmail(
 
 ## Шаблоны писем
 
-Письма верстаются на **React Email** (`@react-email/components`).
+Письма верстаются компонентами React Email 6, которые шаблоны импортируют из `react-email`.
 
-Это React-компоненты, которые рендерятся в HTML-строку на сервере через `render()` из `@react-email/render`. Никакого браузера, никакого DOM — просто шаблонизатор.
+При вызове метода отправки `MailService` параллельно загружает `render()` из `@react-email/render` и нужный шаблон через динамические `import`. Renderer преобразует React-компонент в HTML-строку на сервере. При добавлении письма сохраняйте загрузку renderer и шаблона внутри метода отправки, как в примере выше.
 
 Плюсы подхода:
 

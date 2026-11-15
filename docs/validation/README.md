@@ -1,5 +1,7 @@
 # Валидация данных (Zod)
 
+Общие схемы в `packages/types/src` задают ограничения и типы данных для API и web. API подключает их к NestJS через схемы в `apps/api/src/<область>/dto/`, web использует их при проверке форм.
+
 ## 📚 Документация
 
 - [Настройка валидации](./setup.md) - Пошаговая инструкция
@@ -22,13 +24,13 @@
 ## Архитектура
 
 ```text
-packages/api/          ← Общие схемы Zod
-  src/auth/dto/
-    register.dto.ts    ← registerRequestSchema + тип
+packages/types/        ← Общие схемы Zod
+  src/auth/schemas/
+    register.schema.ts ← registerRequestSchema + тип
 
 apps/api/              ← Backend использует схемы
   src/auth/dto/
-    register.dto.ts    ← createZodDto(registerRequestSchema)
+    register.dto.ts    ← registerRequestDtoSchema + выведенный тип
 
 apps/web/              ← Frontend использует те же схемы
   features/auth/
@@ -55,7 +57,7 @@ export type RegisterRequest = z.infer<typeof registerRequestSchema>
 ### 2. Валидация данных
 
 ```typescript
-// Backend - автоматически через ZodValidationPipe
+// Backend — через StandardSchemaValidationPipe и @Body({ schema }) / @Query({ schema })
 // Frontend - вручную
 const result = registerRequestSchema.safeParse(data)
 
