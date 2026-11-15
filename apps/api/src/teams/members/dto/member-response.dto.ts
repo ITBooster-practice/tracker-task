@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger'
-import { TeamRole } from '@repo/types'
+import { type TeamRole } from '@repo/types'
 
 export class MemberUserDto {
 	@ApiProperty({ example: 'uuid-user-1' })

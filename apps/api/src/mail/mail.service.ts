@@ -2,13 +2,10 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { MailProvider } from './mail.provider'
 import { MAIL_PROVIDER } from './mail.constants'
 import { ConfigService } from '@nestjs/config'
-import { render } from '@react-email/render'
 import {
 	TEAM_INVITATION_EMAIL_SUBJECT,
 	TEAM_INVITATION_EXPIRES_IN_LABEL,
 } from '../common/constants/invitations.constants'
-import { TeamInvitationEmail } from './templates/team-invitation.email'
-import { WELCOME_EMAIL_SUBJECT, WelcomeEmail } from './templates/welcome.email'
 
 @Injectable()
 export class MailService {
@@ -26,6 +23,10 @@ export class MailService {
 	}
 
 	async sendWelcomeEmail(email: string, name: string) {
+		const [{ render }, { WelcomeEmail, WELCOME_EMAIL_SUBJECT }] = await Promise.all([
+			import('@react-email/render'),
+			import('./templates/welcome.email.js'),
+		])
 		const webAppUrl = this.configService.getOrThrow<string>('WEB_APP_URL')
 		const dashboardUrl = new URL('/teams', webAppUrl).toString()
 
@@ -45,6 +46,10 @@ export class MailService {
 		inviterName: string | null,
 		token: string,
 	) {
+		const [{ render }, { TeamInvitationEmail }] = await Promise.all([
+			import('@react-email/render'),
+			import('./templates/team-invitation.email.js'),
+		])
 		const webAppUrl = this.configService.getOrThrow<string>('WEB_APP_URL')
 		const invitationLink = new URL(`/invitations/${token}`, webAppUrl).toString()
 		const inviterDisplayName = inviterName ?? 'Участник команды'

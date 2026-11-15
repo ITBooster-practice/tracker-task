@@ -27,11 +27,11 @@ import { Authorization } from '../auth/decorators/authorization.decorator'
 import { Authorized } from '../auth/decorators/authorized.decorator'
 import { RequireFeatures } from '../feature-flags/feature.guard'
 import { BoardsService } from './boards.service'
-import { ArchiveBoardDto } from './dto/archive-board.dto'
+import { type ArchiveBoardDto, archiveBoardDtoSchema } from './dto/archive-board.dto'
 import { BoardListItemResponseDto } from './dto/board-response.dto'
-import { CreateBoardDto } from './dto/create-board.dto'
-import { DeleteBoardDto } from './dto/delete-board.dto'
-import { UpdateBoardDto } from './dto/update-board.dto'
+import { type CreateBoardDto, createBoardDtoSchema } from './dto/create-board.dto'
+import { type DeleteBoardDto, deleteBoardDtoSchema } from './dto/delete-board.dto'
+import { type UpdateBoardDto, updateBoardDtoSchema } from './dto/update-board.dto'
 
 @ApiTags('Boards')
 @ApiBearerAuth()
@@ -63,7 +63,7 @@ export class BoardsController {
 		@Param('teamId') teamId: string,
 		@Param('projectId') projectId: string,
 		@Authorized('id') userId: string,
-		@Body() dto: CreateBoardDto,
+		@Body({ schema: createBoardDtoSchema }) dto: CreateBoardDto,
 	) {
 		return this.boardsService.create(teamId, projectId, userId, dto)
 	}
@@ -78,7 +78,7 @@ export class BoardsController {
 		@Param('projectId') projectId: string,
 		@Param('boardId') boardId: string,
 		@Authorized('id') userId: string,
-		@Body() dto: UpdateBoardDto,
+		@Body({ schema: updateBoardDtoSchema }) dto: UpdateBoardDto,
 	) {
 		return this.boardsService.update(teamId, projectId, boardId, userId, dto)
 	}
@@ -93,7 +93,7 @@ export class BoardsController {
 		@Param('projectId') projectId: string,
 		@Param('boardId') boardId: string,
 		@Authorized('id') userId: string,
-		@Body() dto: ArchiveBoardDto,
+		@Body({ schema: archiveBoardDtoSchema }) dto: ArchiveBoardDto,
 	) {
 		return this.boardsService.archive(teamId, projectId, boardId, userId, dto)
 	}
@@ -101,7 +101,7 @@ export class BoardsController {
 	@Delete(':boardId')
 	@HttpCode(HttpStatus.NO_CONTENT)
 	@ApiOperation({ summary: 'Удалить пустую доску (OWNER / ADMIN)' })
-	@ApiBody({ type: DeleteBoardDto, required: false })
+	@ApiBody({ required: false })
 	@ApiNoContentResponse()
 	@ApiBadRequestResponse({ description: 'Тело запроса должно быть пустым' })
 	@ApiConflictResponse({ description: 'Основная доска или доска с задачами' })
@@ -110,7 +110,7 @@ export class BoardsController {
 		@Param('projectId') projectId: string,
 		@Param('boardId') boardId: string,
 		@Authorized('id') userId: string,
-		@Body() dto: DeleteBoardDto,
+		@Body({ schema: deleteBoardDtoSchema }) dto: DeleteBoardDto,
 	) {
 		void dto // Validate the empty request body before deleting the resource.
 		return this.boardsService.remove(teamId, projectId, boardId, userId)

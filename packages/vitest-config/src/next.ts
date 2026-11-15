@@ -6,7 +6,7 @@ import { baseConfig } from './base'
 export const nextConfig = mergeConfig(
 	baseConfig,
 	defineConfig({
-		plugins: [react()],
+		plugins: [react({})],
 		test: {
 			include: ['**/*.{test,spec}.{js,jsx,ts,tsx}'],
 			environment: 'jsdom',

@@ -37,7 +37,9 @@ export const nextJsConfig = [
 		},
 		settings: { react: { version: 'detect' } },
 		rules: {
-			...pluginReactHooks.configs.recommended.rules,
+			// Сохраняем правила Hooks проекта; рекомендации React Compiler подключаются отдельно.
+			'react-hooks/rules-of-hooks': 'error',
+			'react-hooks/exhaustive-deps': 'warn',
 			// Область действия React больше не нужна с новым преобразованием JSX.
 			'react/react-in-jsx-scope': 'off',
 		},

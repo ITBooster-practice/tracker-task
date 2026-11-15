@@ -23,11 +23,14 @@ import {
 
 import { Authorization } from '../auth/decorators/authorization.decorator'
 import { Authorized } from '../auth/decorators/authorized.decorator'
-import { PaginationQueryDto } from '../common/dto/pagination-query.dto'
+import {
+	type PaginationQueryDto,
+	paginationQueryDtoSchema,
+} from '../common/dto/pagination-query.dto'
 import { ApiPaginatedOkResponse } from '../utils/swagger.util'
-import { CreateProjectDto } from './dto/create-project.dto'
+import { type CreateProjectDto, createProjectDtoSchema } from './dto/create-project.dto'
 import { ProjectResponseDto } from './dto/project-response.dto'
-import { UpdateProjectDto } from './dto/update-project.dto'
+import { type UpdateProjectDto, updateProjectDtoSchema } from './dto/update-project.dto'
 import { ProjectsService } from './projects.service'
 
 @ApiTags('Projects')
@@ -45,7 +48,7 @@ export class ProjectsController {
 	create(
 		@Param('teamId') teamId: string,
 		@Authorized('id') userId: string,
-		@Body() dto: CreateProjectDto,
+		@Body({ schema: createProjectDtoSchema }) dto: CreateProjectDto,
 	) {
 		return this.projectsService.create(teamId, userId, dto)
 	}
@@ -57,7 +60,7 @@ export class ProjectsController {
 	findAll(
 		@Param('teamId') teamId: string,
 		@Authorized('id') userId: string,
-		@Query() pagination: PaginationQueryDto,
+		@Query({ schema: paginationQueryDtoSchema }) pagination: PaginationQueryDto,
 	) {
 		return this.projectsService.findAllByTeam(teamId, userId, pagination)
 	}
@@ -84,7 +87,7 @@ export class ProjectsController {
 		@Param('teamId') teamId: string,
 		@Param('projectId') projectId: string,
 		@Authorized('id') userId: string,
-		@Body() dto: UpdateProjectDto,
+		@Body({ schema: updateProjectDtoSchema }) dto: UpdateProjectDto,
 	) {
 		return this.projectsService.update(teamId, projectId, userId, dto)
 	}

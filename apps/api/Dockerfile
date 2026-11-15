@@ -42,8 +42,8 @@ RUN pnpm --filter=api build
 # ── Создаём минимальный production-bundle ────────────────────────────────────
 # pnpm deploy копирует production-зависимости + файлы из поля "files" package.json:
 # dist/ (скомпилированный NestJS), generated/ (Prisma-клиент), prisma/ (схема+миграции).
-# inject-workspace-packages=true в .npmrc включает новый режим pnpm v10:
-# пакеты физически копируются в node_modules вместо симлинков на исходники.
+# injectWorkspacePackages: true в pnpm-workspace.yaml включает внедрение workspace-пакетов.
+# syncInjectedDepsAfterScripts: [build] обновляет внедрённые зависимости после сборки.
 RUN pnpm --filter=api deploy --prod /app/deploy
 
 # ─────────────────────────────────────────────────────────────────────────────

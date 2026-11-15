@@ -3,7 +3,6 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import { FEATURE_KEYS, type BoardColumn, type BoardListItem } from '@repo/types'
 import { Prisma } from '../../generated/prisma/client'
 import type { Redis } from 'ioredis'
-import { cleanupOpenApiDoc } from 'nestjs-zod'
 import type { Server } from 'node:http'
 import { setTimeout } from 'node:timers/promises'
 import request from 'supertest'
@@ -810,11 +809,9 @@ describe('Board columns (e2e)', () => {
 	})
 
 	it('publishes all column routes and shared request/response schemas in Swagger', () => {
-		const document = cleanupOpenApiDoc(
-			SwaggerModule.createDocument(
-				app,
-				new DocumentBuilder().setTitle('Columns').setVersion('1').build(),
-			),
+		const document = SwaggerModule.createDocument(
+			app,
+			new DocumentBuilder().setTitle('Columns').setVersion('1').build(),
 		)
 		expect(
 			document.paths['/boards/{boardId}/columns'].post?.responses['201'],

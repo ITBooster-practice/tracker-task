@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { Resend } from 'resend'
+import type { Resend } from 'resend' with { 'resolution-mode': 'import' }
 import type { MailProvider } from '../mail.provider'
 import type { MailPayload } from '../mail.types'
 import { RESEND_CLIENT } from '../mail.constants'

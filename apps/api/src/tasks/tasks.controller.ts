@@ -15,7 +15,6 @@ import {
 import {
 	ApiBearerAuth,
 	ApiBadRequestResponse,
-	ApiBody,
 	ApiConflictResponse,
 	ApiCreatedResponse,
 	ApiForbiddenResponse,
@@ -28,16 +27,25 @@ import {
 
 import { Authorization } from '../auth/decorators/authorization.decorator'
 import { Authorized } from '../auth/decorators/authorized.decorator'
-import { BoardQueryDto } from './dto/board-query.dto'
+import { type BoardQueryDto, boardQueryDtoSchema } from './dto/board-query.dto'
 import { BoardViewResponseDto, BoardTaskResponseDto } from './dto/board-view-response.dto'
-import { MoveTaskToColumnDto } from './dto/move-task-to-column.dto'
+import {
+	type MoveTaskToColumnDto,
+	moveTaskToColumnDtoSchema,
+} from './dto/move-task-to-column.dto'
 import { BoardTasksService } from './board-tasks.service'
-import { CreateTaskDto } from './dto/create-task.dto'
+import { type CreateTaskDto, createTaskDtoSchema } from './dto/create-task.dto'
 import { TaskResponseDto } from './dto/task-response.dto'
 import { TaskMoveConflictResponseDto } from './dto/task-move-conflict-response.dto'
-import { UpdateTaskDto } from './dto/update-task.dto'
-import { TaskFilterQueryDto } from './dto/task-filter-query.dto'
-import { TaskLabelsQueryDto } from './dto/task-labels-query.dto'
+import { type UpdateTaskDto, updateTaskDtoSchema } from './dto/update-task.dto'
+import {
+	type TaskFilterQueryDto,
+	taskFilterQueryDtoSchema,
+} from './dto/task-filter-query.dto'
+import {
+	type TaskLabelsQueryDto,
+	taskLabelsQueryDtoSchema,
+} from './dto/task-labels-query.dto'
 import { TasksService } from './tasks.service'
 
 @RequireFeatures(FEATURE_KEYS.TASKS)
@@ -62,7 +70,7 @@ export class TasksController {
 		@Param('teamId') teamId: string,
 		@Param('projectId') projectId: string,
 		@Authorized('id') userId: string,
-		@Body() dto: CreateTaskDto,
+		@Body({ schema: createTaskDtoSchema }) dto: CreateTaskDto,
 	) {
 		return this.tasksService.create(teamId, projectId, userId, dto)
 	}
@@ -78,7 +86,7 @@ export class TasksController {
 		@Param('teamId') teamId: string,
 		@Param('projectId') projectId: string,
 		@Authorized('id') userId: string,
-		@Query() query: TaskFilterQueryDto,
+		@Query({ schema: taskFilterQueryDtoSchema }) query: TaskFilterQueryDto,
 	) {
 		const { page, limit, ...filters } = query
 		return this.tasksService.findAll(teamId, projectId, userId, filters, { page, limit })
@@ -98,7 +106,7 @@ export class TasksController {
 		@Param('teamId') teamId: string,
 		@Param('projectId') projectId: string,
 		@Authorized('id') userId: string,
-		@Query() query: BoardQueryDto,
+		@Query({ schema: boardQueryDtoSchema }) query: BoardQueryDto,
 	) {
 		return this.boardTasksService.getBoard(teamId, projectId, query.boardId, userId)
 	}
@@ -113,7 +121,7 @@ export class TasksController {
 		@Param('teamId') teamId: string,
 		@Param('projectId') projectId: string,
 		@Authorized('id') userId: string,
-		@Query() query: TaskLabelsQueryDto,
+		@Query({ schema: taskLabelsQueryDtoSchema }) query: TaskLabelsQueryDto,
 	) {
 		return this.tasksService.findLabels(teamId, projectId, userId, query)
 	}
@@ -146,7 +154,7 @@ export class TasksController {
 		@Param('projectId') projectId: string,
 		@Param('taskId') taskId: string,
 		@Authorized('id') userId: string,
-		@Body() dto: UpdateTaskDto,
+		@Body({ schema: updateTaskDtoSchema }) dto: UpdateTaskDto,
 	) {
 		return this.tasksService.update(teamId, projectId, taskId, userId, dto)
 	}
@@ -156,7 +164,6 @@ export class TasksController {
 		description:
 			'fromColumnId, toColumnId и position задают колонку и индекс вставки с нуля; expectedVersion — значение version задачи из последнего ответа API. После успешного переноса или ответа 409 перечитайте затронутые доски, чтобы обновить порядок и версии задач, включая соседние.',
 	})
-	@ApiBody({ type: MoveTaskToColumnDto })
 	@ApiOkResponse({ type: BoardTaskResponseDto })
 	@ApiBadRequestResponse({ description: 'Некорректный формат перемещения или позиция' })
 	@ApiConflictResponse({ type: TaskMoveConflictResponseDto })
@@ -168,7 +175,7 @@ export class TasksController {
 		@Param('projectId') projectId: string,
 		@Param('taskId') taskId: string,
 		@Authorized('id') userId: string,
-		@Body() dto: MoveTaskToColumnDto,
+		@Body({ schema: moveTaskToColumnDtoSchema }) dto: MoveTaskToColumnDto,
 	) {
 		return this.boardTasksService.moveTask(teamId, projectId, taskId, userId, dto)
 	}

@@ -1,4 +1,6 @@
 import { updateColumnSchema } from '@repo/types'
-import { createZodDto } from 'nestjs-zod'
 
-export class UpdateColumnDto extends createZodDto(updateColumnSchema) {}
+import type { z } from 'zod'
+
+export const updateColumnDtoSchema = updateColumnSchema.meta({ id: 'UpdateColumnDto' })
+export type UpdateColumnDto = z.infer<typeof updateColumnDtoSchema>

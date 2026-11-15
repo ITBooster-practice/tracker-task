@@ -1,4 +1,3 @@
-import { createZodDto } from 'nestjs-zod'
 import {
 	updateFeatureFlagSchema,
 	featureFlagsSnapshotSchema,
@@ -7,8 +6,29 @@ import {
 	featureFlagMutationSchema,
 } from '@repo/types'
 
-export class UpdateFeatureFlagDto extends createZodDto(updateFeatureFlagSchema) {}
-export class FeatureFlagsSnapshotDto extends createZodDto(featureFlagsSnapshotSchema) {}
-export class FeatureFlagsListDto extends createZodDto(featureFlagsListSchema) {}
-export class FeatureFlagsAccessDto extends createZodDto(featureFlagsAccessSchema) {}
-export class FeatureFlagMutationDto extends createZodDto(featureFlagMutationSchema) {}
+import type { z } from 'zod'
+
+export const updateFeatureFlagDtoSchema = updateFeatureFlagSchema.meta({
+	id: 'UpdateFeatureFlagDto',
+})
+export type UpdateFeatureFlagDto = z.infer<typeof updateFeatureFlagDtoSchema>
+
+export const featureFlagsSnapshotDtoSchema = featureFlagsSnapshotSchema.meta({
+	id: 'FeatureFlagsSnapshotDto',
+})
+export type FeatureFlagsSnapshotDto = z.infer<typeof featureFlagsSnapshotDtoSchema>
+
+export const featureFlagsListDtoSchema = featureFlagsListSchema.meta({
+	id: 'FeatureFlagsListDto',
+})
+export type FeatureFlagsListDto = z.infer<typeof featureFlagsListDtoSchema>
+
+export const featureFlagsAccessDtoSchema = featureFlagsAccessSchema.meta({
+	id: 'FeatureFlagsAccessDto',
+})
+export type FeatureFlagsAccessDto = z.infer<typeof featureFlagsAccessDtoSchema>
+
+export const featureFlagMutationDtoSchema = featureFlagMutationSchema.meta({
+	id: 'FeatureFlagMutationDto',
+})
+export type FeatureFlagMutationDto = z.infer<typeof featureFlagMutationDtoSchema>

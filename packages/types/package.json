@@ -28,16 +28,16 @@
 		}
 	},
 	"dependencies": {
-		"@nestjs/mapped-types": "*",
-		"zod": "^4.3.6"
+		"@nestjs/mapped-types": "12.0.1",
+		"zod": "4.6.7"
 	},
 	"devDependencies": {
 		"@repo/eslint-config": "workspace:*",
 		"@repo/typescript-config": "workspace:*",
-		"@types/node": "^24.10.13",
-		"eslint": "^9.0.0",
-		"ts-loader": "^9.4.3",
-		"ts-node": "^10.9.2",
-		"typescript": "5.9.3"
+		"@types/node": "24.19.2",
+		"eslint": "9.39.5",
+		"ts-node": "10.9.2",
+		"typescript": "npm:@typescript/typescript6@6.0.2",
+		"@typescript/native": "npm:typescript@7.0.2"
 	}
 }

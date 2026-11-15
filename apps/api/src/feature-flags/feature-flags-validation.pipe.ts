@@ -1,13 +1,15 @@
-import { UnprocessableEntityException } from '@nestjs/common'
-import { createZodValidationPipe } from 'nestjs-zod'
+import type { PipeTransform } from '@nestjs/common'
+import { createSchemaValidationPipe } from '../common/providers/schema-validation.provider'
+import { updateFeatureFlagDtoSchema } from './dto/feature-flags.dto'
 
-export const FeatureFlagValidationPipe = createZodValidationPipe({
-	createValidationException: (error) => {
-		const issues = (error as { issues: { path: unknown[]; message: string }[] }).issues
-		return new UnprocessableEntityException({
-			statusCode: 422,
-			path: issues.map((issue) => issue.path.join('.')),
-			message: issues.map((issue) => issue.message),
+const validationPipe = createSchemaValidationPipe(422)
+
+// Схема передаётся локально, чтобы глобальный pipe не заменил контракт 422 на 400.
+export const featureFlagValidationPipe: PipeTransform = {
+	transform(value: unknown, metadata) {
+		return validationPipe.transform(value, {
+			...metadata,
+			schema: updateFeatureFlagDtoSchema,
 		})
 	},
-})
+}

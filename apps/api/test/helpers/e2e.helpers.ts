@@ -1,15 +1,14 @@
 import type { Server } from 'http'
 import { Test, TestingModule } from '@nestjs/testing'
 import { INestApplication } from '@nestjs/common'
-import { APP_PIPE, APP_INTERCEPTOR } from '@nestjs/core'
-import { ZodSerializerInterceptor } from 'nestjs-zod'
+import { APP_PIPE } from '@nestjs/core'
 import cookieParser from 'cookie-parser'
 import request from 'supertest'
 import type { Redis } from 'ioredis'
 
 import { AppModule } from '../../src/app.module'
 import { PrismaService } from '../../prisma/prisma.service'
-import { CustomZodValidationPipe } from '../../src/common/providers/zod-validation.provider'
+import { schemaValidationPipe } from '../../src/common/providers/schema-validation.provider'
 import { REDIS_CLIENT } from '../../src/common/redis/redis.constants'
 import { MailService } from '../../src/mail/mail.service'
 import { FEATURE_KEYS } from '@repo/types'
@@ -26,10 +25,7 @@ export async function createTestApp(): Promise<{
 }> {
 	const moduleFixture: TestingModule = await Test.createTestingModule({
 		imports: [AppModule],
-		providers: [
-			{ provide: APP_PIPE, useClass: CustomZodValidationPipe },
-			{ provide: APP_INTERCEPTOR, useClass: ZodSerializerInterceptor },
-		],
+		providers: [{ provide: APP_PIPE, useValue: schemaValidationPipe }],
 	})
 		.overrideProvider(MailService)
 		.useValue(mailServiceMock)

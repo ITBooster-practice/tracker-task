@@ -20,9 +20,9 @@ module.exports = {
 		]
 	},
 
-	// Для всех остальных JS/TSX/TS/JSX файлов внутри apps и packages
+	// Отдельная обработка JS/JSX без повторного запуска задач для TypeScript
 	// ESLint и Prettier будут применяться только к staged файлам
-	'{apps,packages}/*/**/*.{ts,tsx,js,jsx}': ['prettier --write', 'eslint --fix'],
+	'{apps,packages}/*/**/*.{js,jsx}': ['prettier --write', 'eslint --fix'],
 
 	// Единый Markdown: форматирование и исправляемые правила структуры.
 	'**/*.md': ['prettier --write --ignore-path .gitignore', 'markdownlint-cli2 --fix'],

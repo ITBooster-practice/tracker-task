@@ -2,7 +2,20 @@ packages:
   - 'apps/*'
   - 'packages/*'
 
-# Use the project's Node.js types and a Vite release supported by the test toolchain.
+allowBuilds:
+  '@prisma/engines': true
+  '@scarf/scarf': false
+  '@swc/core': true
+  argon2: true
+  esbuild: true
+  msw: false
+  prisma: true
+
 overrides:
-  '@types/node': '24.10.13'
-  vite: '7.3.7'
+  '@types/node': '24.19.2'
+  vite: '8.3.8'
+  webpack: '5.112.2'
+
+injectWorkspacePackages: true
+syncInjectedDepsAfterScripts:
+  - build

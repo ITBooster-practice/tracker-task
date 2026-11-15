@@ -1,3 +1,5 @@
+import type { SchemaObject } from '@nestjs/swagger'
+import { z } from 'zod'
 import {
 	Body,
 	Controller,
@@ -28,13 +30,13 @@ import { Authorized } from '../auth/decorators/authorized.decorator'
 import { SystemDeveloperGuard } from '../system-developer/system-developer.guard'
 import { SystemDeveloperService } from '../system-developer/system-developer.service'
 import {
-	FeatureFlagMutationDto,
-	FeatureFlagsAccessDto,
-	FeatureFlagsListDto,
-	FeatureFlagsSnapshotDto,
-	UpdateFeatureFlagDto,
+	featureFlagMutationDtoSchema,
+	featureFlagsAccessDtoSchema,
+	featureFlagsListDtoSchema,
+	featureFlagsSnapshotDtoSchema,
+	updateFeatureFlagDtoSchema,
 } from './dto/feature-flags.dto'
-import { FeatureFlagValidationPipe } from './feature-flags-validation.pipe'
+import { featureFlagValidationPipe } from './feature-flags-validation.pipe'
 import { FeatureFlagsService } from './feature-flags.service'
 
 @ApiTags('Feature flags')
@@ -50,7 +52,7 @@ export class FeatureFlagsController {
 
 	@Get('snapshot')
 	@ApiOperation({ summary: 'Актуальный runtime-снимок флагов' })
-	@ApiOkResponse({ type: FeatureFlagsSnapshotDto })
+	@ApiOkResponse({ standardSchema: featureFlagsSnapshotDtoSchema })
 	@Header('Cache-Control', 'private, no-store')
 	async snapshot(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
 		const snapshot = await this.flags.snapshot()
@@ -65,7 +67,7 @@ export class FeatureFlagsController {
 
 	@Get('access')
 	@ApiOperation({ summary: 'Право текущего пользователя управлять флагами' })
-	@ApiOkResponse({ type: FeatureFlagsAccessDto })
+	@ApiOkResponse({ standardSchema: featureFlagsAccessDtoSchema })
 	@Header('Cache-Control', 'private, no-store')
 	access(@Authorized('id') userId: string) {
 		return { canManage: this.developer.canManage(userId) }
@@ -74,7 +76,7 @@ export class FeatureFlagsController {
 	@Get()
 	@UseGuards(SystemDeveloperGuard)
 	@ApiOperation({ summary: 'Список флагов и их подключения к приложению' })
-	@ApiOkResponse({ type: FeatureFlagsListDto })
+	@ApiOkResponse({ standardSchema: featureFlagsListDtoSchema })
 	@ApiForbiddenResponse({ description: 'Только разработчик системы' })
 	@Header('Cache-Control', 'private, no-store')
 	list() {
@@ -82,10 +84,15 @@ export class FeatureFlagsController {
 	}
 
 	@Patch(':id')
-	@ApiBody({ type: UpdateFeatureFlagDto })
+	@ApiBody({
+		schema: z.toJSONSchema(updateFeatureFlagDtoSchema, {
+			io: 'input',
+			target: 'openapi-3.0',
+		}) as SchemaObject,
+	})
 	@UseGuards(SystemDeveloperGuard)
 	@ApiOperation({ summary: 'Включить или выключить существующий флаг' })
-	@ApiOkResponse({ type: FeatureFlagMutationDto })
+	@ApiOkResponse({ standardSchema: featureFlagMutationDtoSchema })
 	@ApiForbiddenResponse({ description: 'Только разработчик системы' })
 	@ApiConflictResponse({ description: 'Устаревшая версия списка' })
 	@ApiNotFoundResponse({ description: 'Флаг не найден' })
@@ -94,7 +101,7 @@ export class FeatureFlagsController {
 	})
 	update(
 		@Param('id') id: string,
-		@Body(new FeatureFlagValidationPipe(UpdateFeatureFlagDto)) dto: UpdateFeatureFlag,
+		@Body(featureFlagValidationPipe) dto: UpdateFeatureFlag,
 	) {
 		return this.flags.update(id, dto)
 	}

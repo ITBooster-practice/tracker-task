@@ -1,22 +1,22 @@
-import { createZodDto } from 'nestjs-zod'
 import { updateTeamSchema } from '@repo/types'
-import { ApiPropertyOptional } from '@nestjs/swagger'
 
-export class UpdateTeamDto extends createZodDto(updateTeamSchema) {
-	@ApiPropertyOptional({ example: 'New Name', description: 'Новое название команды' })
-	name?: string
+import type { z } from 'zod'
 
-	@ApiPropertyOptional({
-		example: 'Новое описание',
-		description: 'Новое описание команды (до 100 символов)',
+export const updateTeamDtoSchema = updateTeamSchema
+	.safeExtend({
+		name: updateTeamSchema.shape.name.meta({
+			examples: ['New Name'],
+			description: 'Новое название команды',
+		}),
+		description: updateTeamSchema.shape.description.meta({
+			examples: ['Новое описание'],
+			description: 'Новое описание команды (до 100 символов)',
+		}),
+		avatarUrl: updateTeamSchema.shape.avatarUrl.meta({
+			examples: [null],
+			description:
+				'Новый URL аватара. Если не указан — на клиенте используются инициалы названия',
+		}),
 	})
-	description?: string
-
-	@ApiPropertyOptional({
-		example: null,
-		nullable: true,
-		description:
-			'Новый URL аватара. Если не указан — на клиенте используются инициалы названия',
-	})
-	avatarUrl?: string
-}
+	.meta({ id: 'UpdateTeamDto' })
+export type UpdateTeamDto = z.infer<typeof updateTeamDtoSchema>

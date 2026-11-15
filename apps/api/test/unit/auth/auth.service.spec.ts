@@ -18,7 +18,7 @@ import {
 } from '../../helpers/auth.helpers'
 
 // ── argon2 mock ──────────────────────────────────────────────────────────────
-vi.mock('argon2', async () => await import('../../mocks/argon2'))
+vi.mock('argon2', async () => await import('../../mocks/argon2.js'))
 
 import { hash, verify } from 'argon2'
 

@@ -1,11 +1,17 @@
-import { createZodDto } from 'nestjs-zod'
 import { loginRequestSchema } from '@repo/types'
-import { ApiProperty } from '@nestjs/swagger'
 
-export class LoginRequestDto extends createZodDto(loginRequestSchema) {
-	@ApiProperty({ example: 'user@example.com', description: 'Email пользователя' })
-	email: string
+import type { z } from 'zod'
 
-	@ApiProperty({ example: '123456', description: 'Пароль' })
-	password: string
-}
+export const loginRequestDtoSchema = loginRequestSchema
+	.safeExtend({
+		email: loginRequestSchema.shape.email.meta({
+			examples: ['user@example.com'],
+			description: 'Email пользователя',
+		}),
+		password: loginRequestSchema.shape.password.meta({
+			examples: ['123456'],
+			description: 'Пароль',
+		}),
+	})
+	.meta({ id: 'LoginRequestDto' })
+export type LoginRequestDto = z.infer<typeof loginRequestDtoSchema>

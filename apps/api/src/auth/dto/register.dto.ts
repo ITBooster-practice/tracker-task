@@ -1,15 +1,21 @@
-import { createZodDto } from 'nestjs-zod'
 import { registerRequestSchema } from '@repo/types'
-import { ApiProperty } from '@nestjs/swagger'
 
-// Создаём DTO класс для NestJS и Swagger из схемы
-export class RegisterRequestDto extends createZodDto(registerRequestSchema) {
-	@ApiProperty({ example: 'Иван Иванов', description: 'Имя пользователя' })
-	name: string
+import type { z } from 'zod'
 
-	@ApiProperty({ example: 'user@example.com', description: 'Email пользователя' })
-	email: string
-
-	@ApiProperty({ example: '123456', description: 'Пароль' })
-	password: string
-}
+export const registerRequestDtoSchema = registerRequestSchema
+	.safeExtend({
+		name: registerRequestSchema.shape.name.meta({
+			examples: ['Иван Иванов'],
+			description: 'Имя пользователя',
+		}),
+		email: registerRequestSchema.shape.email.meta({
+			examples: ['user@example.com'],
+			description: 'Email пользователя',
+		}),
+		password: registerRequestSchema.shape.password.meta({
+			examples: ['123456'],
+			description: 'Пароль',
+		}),
+	})
+	.meta({ id: 'RegisterRequestDto' })
+export type RegisterRequestDto = z.infer<typeof registerRequestDtoSchema>

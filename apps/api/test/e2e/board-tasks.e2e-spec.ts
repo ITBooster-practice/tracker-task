@@ -7,7 +7,6 @@ import {
 	type MoveTaskToColumn,
 } from '@repo/types'
 import type { Redis } from 'ioredis'
-import { cleanupOpenApiDoc } from 'nestjs-zod'
 import type { Server } from 'node:http'
 import { setTimeout } from 'node:timers/promises'
 import request from 'supertest'
@@ -1474,11 +1473,9 @@ describe('Board task payload and moves (e2e)', () => {
 	})
 
 	it('publishes required board selection and one column-based move contract in Swagger', () => {
-		const document = cleanupOpenApiDoc(
-			SwaggerModule.createDocument(
-				app,
-				new DocumentBuilder().setTitle('Board tasks').setVersion('1').build(),
-			),
+		const document = SwaggerModule.createDocument(
+			app,
+			new DocumentBuilder().setTitle('Board tasks').setVersion('1').build(),
 		)
 		const board = document.paths['/teams/{teamId}/projects/{projectId}/tasks/board'].get!
 		expect(board.parameters).toContainEqual(

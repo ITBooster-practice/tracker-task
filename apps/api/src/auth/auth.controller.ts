@@ -11,7 +11,7 @@ import {
 import type { Request, Response } from 'express'
 
 import { AuthService } from './auth.service'
-import { RegisterRequestDto } from './dto/register.dto'
+import { type RegisterRequestDto, registerRequestDtoSchema } from './dto/register.dto'
 import {
 	ApiTags,
 	ApiOperation,
@@ -22,10 +22,10 @@ import {
 	ApiUnauthorizedResponse,
 	ApiBearerAuth,
 } from '@nestjs/swagger'
-import { LoginRequestDto } from './dto/login.dto'
+import { type LoginRequestDto, loginRequestDtoSchema } from './dto/login.dto'
 import { AuthResponse } from './dto/auth.dto'
 import { Authorization } from './decorators/authorization.decorator'
-import { User } from 'generated/prisma/client'
+import { type User } from 'generated/prisma/client'
 import { Authorized } from './decorators/authorized.decorator'
 
 @ApiTags('Auth')
@@ -65,7 +65,7 @@ export class AuthController {
 	@HttpCode(HttpStatus.CREATED)
 	async register(
 		@Res({ passthrough: true }) res: Response,
-		@Body() dto: RegisterRequestDto,
+		@Body({ schema: registerRequestDtoSchema }) dto: RegisterRequestDto,
 	) {
 		return this.authService.register(res, dto)
 	}
@@ -97,7 +97,10 @@ export class AuthController {
 	})
 	@Post('login')
 	@HttpCode(HttpStatus.OK)
-	async login(@Res({ passthrough: true }) res: Response, @Body() dto: LoginRequestDto) {
+	async login(
+		@Res({ passthrough: true }) res: Response,
+		@Body({ schema: loginRequestDtoSchema }) dto: LoginRequestDto,
+	) {
 		return this.authService.login(res, dto)
 	}
 

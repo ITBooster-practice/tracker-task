@@ -23,13 +23,16 @@ import {
 } from '@nestjs/swagger'
 
 import { TeamsService } from './teams.service'
-import { CreateTeamDto } from './dto/create-team.dto'
-import { UpdateTeamDto } from './dto/update-team.dto'
+import { type CreateTeamDto, createTeamDtoSchema } from './dto/create-team.dto'
+import { type UpdateTeamDto, updateTeamDtoSchema } from './dto/update-team.dto'
 import { TeamResponse, TeamListItemResponse } from './dto/team-response.dto'
 import { Authorization } from '../auth/decorators/authorization.decorator'
 import { Authorized } from '../auth/decorators/authorized.decorator'
 import { Roles } from '../auth/decorators/roles.decorator'
-import { PaginationQueryDto } from '../common/dto/pagination-query.dto'
+import {
+	type PaginationQueryDto,
+	paginationQueryDtoSchema,
+} from '../common/dto/pagination-query.dto'
 import { RolesGuard } from '../guards/roles.guard'
 import { ApiPaginatedOkResponse } from '../utils/swagger.util'
 
@@ -45,7 +48,10 @@ export class TeamsController {
 	@ApiBadRequestResponse({ description: 'Некорректные данные' })
 	@Post('new')
 	@HttpCode(HttpStatus.CREATED)
-	createTeam(@Authorized('id') userId: string, @Body() dto: CreateTeamDto) {
+	createTeam(
+		@Authorized('id') userId: string,
+		@Body({ schema: createTeamDtoSchema }) dto: CreateTeamDto,
+	) {
 		return this.teamsService.createTeam(userId, dto)
 	}
 
@@ -54,7 +60,7 @@ export class TeamsController {
 	@Get()
 	getUserTeams(
 		@Authorized('id') userId: string,
-		@Query() pagination: PaginationQueryDto,
+		@Query({ schema: paginationQueryDtoSchema }) pagination: PaginationQueryDto,
 	) {
 		return this.teamsService.getUserTeams(userId, pagination)
 	}
@@ -79,7 +85,7 @@ export class TeamsController {
 	updateTeam(
 		@Param('id') teamId: string,
 		@Authorized('id') userId: string,
-		@Body() dto: UpdateTeamDto,
+		@Body({ schema: updateTeamDtoSchema }) dto: UpdateTeamDto,
 	) {
 		return this.teamsService.updateTeam(teamId, userId, dto)
 	}

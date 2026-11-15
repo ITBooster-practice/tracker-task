@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { TeamRole } from '@repo/types'
+import { type TeamRole } from '@repo/types'
 
 export class InvitationInvitedByResponse {
 	@ApiProperty({ example: 'uuid-user-1' })
