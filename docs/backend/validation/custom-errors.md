@@ -1,92 +1,23 @@
-# Кастомные ошибки валидации
+# Ошибки валидации
 
-## Обзор
-
-Проект использует кастомный формат ошибок валидации для улучшения UX.
-
-## Расположение
-
-```text
-apps/api/src/common/providers/zod-validation.provider.ts
-```
-
-## Реализация
-
-```typescript
-import { BadRequestException } from '@nestjs/common'
-import { createZodValidationPipe } from 'nestjs-zod'
-
-export const CustomZodValidationPipe = createZodValidationPipe({
-	createValidationException: (error: any) => {
-		const zodError = error as any
-		const errors = zodError.issues
-
-		const paths = errors.map((err: any) => err.path.join('.'))
-		const messages = errors.map((err: any) => err.message)
-
-		return new BadRequestException({
-			statusCode: 400,
-			path: paths,
-			message: messages,
-		})
-	},
-})
-```
+API возвращает ошибки входных данных в формате, который связывает сообщение с полем формы. [schema-validation.provider.ts](../../../apps/api/src/common/providers/schema-validation.provider.ts) настраивает `exceptionFactory` встроенного `StandardSchemaValidationPipe` NestJS.
 
 ## Формат ответа
-
-### Стандартный nestjs-zod (без кастомизации)
-
-```json
-{
-	"statusCode": 400,
-	"message": "Validation failed",
-	"errors": [
-		{
-			"code": "invalid_string",
-			"path": ["email"],
-			"message": "Email некорректный"
-		}
-	]
-}
-```
-
-### Наш кастомный формат
 
 ```json
 {
 	"statusCode": 400,
 	"path": ["email", "password"],
-	"message": ["Email некорректный", "Минимум 6 символов"]
+	"message": ["Email некорректный", "Пароль должен быть не менее 6 символов"]
 }
 ```
 
-## Преимущества
+`path[i]` и `message[i]` описывают одну ошибку. Путь собирается через точку из сегментов Standard Schema, например `items.0.name`. Для ошибки без пути возвращается пустая строка. Потребитель сопоставляет известный путь с полем формы, а сообщение без пути показывает на уровне формы.
 
-1. **Простота** - массивы легче обрабатывать на фронтенде
-2. **Компактность** - меньше данных в ответе
-3. **Соответствие** - индексы `path[i]` и `message[i]` совпадают
+## Где изменить обработку
 
-## Использование на фронтенде
+Фабрика `createSchemaValidationPipe(statusCode)` принимает 400 или 422. Она преобразует `issues` Standard Schema в `HttpException` с полями `statusCode`, `path: string[]` и `message: string[]`. Глобальный экземпляр `schemaValidationPipe` использует 400.
 
-```typescript
-// Обработка ошибки
-if (error.response.status === 400) {
-	const { path, message } = error.response.data
+Для PATCH административных флагов [локальный adapter](../../../apps/api/src/feature-flags/feature-flags-validation.pipe.ts) вызывает `createSchemaValidationPipe(422)` и передаёт схему в `metadata.schema` внутри `transform`. Контроллер подключает adapter через `@Body(featureFlagValidationPipe)`. Так HTTP-код этой операции задаёт локальный pipe. При расширении adapter сохраняйте формат массивов ошибок.
 
-	path.forEach((field, index) => {
-		// Показать ошибку для поля
-		setError(field, { message: message[index] })
-	})
-}
-```
-
-## Изменение формата
-
-Чтобы изменить формат ошибок, отредактируйте:
-
-```text
-apps/api/src/common/providers/zod-validation.provider.ts
-```
-
-Функция `createValidationException` принимает Zod ошибку и возвращает NestJS исключение.
+Регистрация глобального экземпляра описана в [backend-валидации](./README.md#глобальный-pipe), подключение схемы к новому запросу — в [настройке валидации](../../validation/setup.md).

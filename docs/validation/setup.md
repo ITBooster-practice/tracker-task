@@ -1,158 +1,92 @@
-# Настройка валидации (Step-by-Step)
+# Подключение валидации запроса
 
-## Обзор
+Общие ограничения данных находятся в `packages/types`, а API добавляет к ним метаданные и передаёт схемы встроенному pipe NestJS 12. Глобальный pipe уже зарегистрирован в `apps/api/src/app.module.ts`. Ниже показано, где добавить схему и как подключить её к контроллеру.
 
-Пошаговая инструкция по настройке валидации в проекте с нуля.
+## Добавить общую схему и экспорт
 
-## Шаг 1: Установка зависимостей
-
-### Backend (apps/api)
-
-```bash
-cd apps/api
-pnpm add nestjs-zod zod
-```
-
-### Общий пакет (packages/api)
-
-```bash
-cd packages/api
-pnpm add zod
-```
-
-## Шаг 2: Создание Zod схемы
-
-**Файл:** `packages/api/src/auth/dto/register.dto.ts`
+Создайте схему в `packages/types/src/<область>/schemas/`. Повторно используйте существующие ограничения полей. Например, [схема регистрации](../../packages/types/src/auth/schemas/register.schema.ts) использует общие `userNameSchema` и `userEmailSchema`.
 
 ```typescript
 import { z } from 'zod'
 
+import { userEmailSchema, userNameSchema } from './user-fields.schema'
+
 export const registerRequestSchema = z.object({
-	name: z
-		.string({ message: 'Имя должно быть строкой' })
-		.max(50, { message: 'Макс 50 символов' })
-		.optional(),
-	email: z.email({ error: 'Email некорректный' }),
+	name: userNameSchema.optional(),
+	email: userEmailSchema,
 	password: z
 		.string({ message: 'Пароль должен быть строкой' })
-		.min(6, { message: 'Минимум 6 символов' })
-		.max(128, { message: 'Максимум 128 символов' }),
+		.min(6, { message: 'Пароль должен быть не менее 6 символов' })
+		.max(128, { message: 'Пароль должен быть не длиннее 128 символов' }),
 })
 
 export type RegisterRequest = z.infer<typeof registerRequestSchema>
 ```
 
-**Экспорт:** `packages/api/src/entry.ts`
+Экспортируйте файл из `packages/types/src/<область>/index.ts`. Если область новая, добавьте её экспорт в `packages/types/src/entry.ts`. Например, `auth/index.ts` экспортирует `./schemas/register.schema`, а `entry.ts` — `./auth`.
+
+## Подготовить схему API
+
+В `apps/api/src/<область>/dto/` добавьте описание полей и выведите тип из схемы. Runtime-экспорт называется `*DtoSchema`, тип — `*Dto`. Например, [register.dto.ts](../../apps/api/src/auth/dto/register.dto.ts) расширяет общую схему через `safeExtend`.
 
 ```typescript
-export { registerRequestSchema } from './auth/dto/register.dto'
-export type { RegisterRequest } from './auth/dto/register.dto'
-```
-
-## Шаг 3: Создание DTO класса для NestJS
-
-**Файл:** `apps/api/src/auth/dto/register.dto.ts`
-
-```typescript
-import { createZodDto } from 'nestjs-zod'
+import type { z } from 'zod'
 
 import { registerRequestSchema } from '@repo/types'
 
-export class RegisterRequestDto extends createZodDto(registerRequestSchema) {}
+export const registerRequestDtoSchema = registerRequestSchema
+	.safeExtend({
+		name: registerRequestSchema.shape.name.meta({
+			examples: ['Иван Иванов'],
+			description: 'Имя пользователя',
+		}),
+		email: registerRequestSchema.shape.email.meta({
+			examples: ['user@example.com'],
+			description: 'Email пользователя',
+		}),
+		password: registerRequestSchema.shape.password.meta({
+			examples: ['123456'],
+			description: 'Пароль',
+		}),
+	})
+	.meta({ id: 'RegisterRequestDto' })
+export type RegisterRequestDto = z.infer<typeof registerRequestDtoSchema>
 ```
 
-## Шаг 4: Кастомный ValidationPipe
+Правила `meta.id` для body и query приведены в [документации Swagger](../backend/swagger/README.md#схемы-входных-данных).
 
-**Файл:** `apps/api/src/common/providers/zod-validation.provider.ts`
+## Передать схему в контроллер
 
-```typescript
-import { BadRequestException } from '@nestjs/common'
-import { createZodValidationPipe } from 'nestjs-zod'
-
-export const CustomZodValidationPipe = createZodValidationPipe({
-	createValidationException: (error: any) => {
-		const zodError = error as any
-		const errors = zodError.issues
-
-		const paths = errors.map((err: any) => err.path.join('.'))
-		const messages = errors.map((err: any) => err.message)
-
-		return new BadRequestException({
-			statusCode: 400,
-			path: paths,
-			message: messages,
-		})
-	},
-})
-```
-
-## Шаг 5: Регистрация в AppModule
-
-**Файл:** `apps/api/src/app.module.ts`
+Импортируйте runtime-схему и тип отдельно. В [AuthController](../../apps/api/src/auth/auth.controller.ts) метод регистрации получает уже проверенные данные.
 
 ```typescript
-import { Module } from '@nestjs/common'
-import { APP_PIPE, APP_INTERCEPTOR } from '@nestjs/core'
-import { ZodSerializerInterceptor } from 'nestjs-zod'
-import { CustomZodValidationPipe } from './common/providers/zod-validation.provider'
+import {
+	type RegisterRequestDto,
+	registerRequestDtoSchema,
+} from './dto/register.dto'
 
-@Module({
-	providers: [
-		{ provide: APP_PIPE, useClass: CustomZodValidationPipe },
-		{ provide: APP_INTERCEPTOR, useClass: ZodSerializerInterceptor },
-	],
-})
-export class AppModule {}
-```
-
-## Шаг 6: Настройка Swagger
-
-**Файл:** `apps/api/src/main.ts`
-
-```typescript
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
-import { cleanupOpenApiDoc } from 'nestjs-zod'
-
-const config = new DocumentBuilder().setTitle('API').setVersion('1.0').build()
-
-const document = SwaggerModule.createDocument(app, config)
-SwaggerModule.setup('api/docs', app, cleanupOpenApiDoc(document))
-```
-
-## Шаг 7: Использование в контроллере
-
-**Файл:** `apps/api/src/auth/auth.controller.ts`
-
-```typescript
-import { Body, Controller, Post } from '@nestjs/common'
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger'
-import { RegisterRequestDto } from './dto/register.dto'
-
-@ApiTags('auth')
-@Controller('auth')
-export class AuthController {
-	@Post('register')
-	@ApiOperation({ summary: 'Регистрация' })
-	@ApiResponse({ status: 201, description: 'Успех' })
-	@ApiResponse({ status: 400, description: 'Ошибка валидации' })
-	async register(@Body() dto: RegisterRequestDto) {
-		// dto уже провалидирован автоматически
-		return this.authService.register(dto)
-	}
+// Внутри AuthController
+@Post('register')
+@HttpCode(HttpStatus.CREATED)
+async register(
+	@Res({ passthrough: true }) res: Response,
+	@Body({ schema: registerRequestDtoSchema }) dto: RegisterRequestDto,
+) {
+	return this.authService.register(res, dto)
 }
 ```
 
-## Готово
+Для query-параметров используйте тот же способ передачи схемы. Например, список команд принимает [paginationQueryDtoSchema](../../apps/api/src/common/dto/pagination-query.dto.ts).
 
-Теперь:
+```typescript
+// Внутри TeamsController
+@Get()
+getUserTeams(
+	@Authorized('id') userId: string,
+	@Query({ schema: paginationQueryDtoSchema }) pagination: PaginationQueryDto,
+) {
+	return this.teamsService.getUserTeams(userId, pagination)
+}
+```
 
-- ✅ Валидация работает автоматически
-- ✅ Swagger генерирует схемы из Zod
-- ✅ Кастомный формат ошибок
-- ✅ Общий код для frontend/backend
-
-## Документация
-
-- [Общая валидация](../validation/README.md)
-- [Backend валидация](../backend/validation/README.md)
-- [Swagger](../backend/swagger/README.md)
+Проверку и преобразование данных выполняет общий `schemaValidationPipe`. Регистрация и точки изменения описаны в [backend-валидации](../backend/validation/README.md), ответ при ошибке — в [формате ошибок](../backend/validation/custom-errors.md).

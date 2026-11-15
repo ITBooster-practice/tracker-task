@@ -24,14 +24,14 @@
 
 ## 1. Скопировать шаблоны на сервер
 
-Скопируйте файлы в `/opt/tracker/stage`.
+Из корня проекта скопируйте файлы в `/opt/tracker/stage`.
 
 Windows PowerShell:
 
 ```powershell
-scp -i $HOME\.ssh\<ИМЯ_SSH_КЛЮЧА> "E:\vscod\tracker-task\infra\deploy\stage\docker-compose.stage.yml" deploy@<IP_СЕРВЕРА>:/opt/tracker/stage/
-scp -i $HOME\.ssh\<ИМЯ_SSH_КЛЮЧА> "E:\vscod\tracker-task\infra\deploy\stage\.env.stage.example" deploy@<IP_СЕРВЕРА>:/opt/tracker/stage/
-scp -i $HOME\.ssh\<ИМЯ_SSH_КЛЮЧА> "E:\vscod\tracker-task\infra\deploy\stage\deploy-stage.sh" deploy@<IP_СЕРВЕРА>:/opt/tracker/stage/
+scp -i $HOME\.ssh\<ИМЯ_SSH_КЛЮЧА> ".\infra\deploy\stage\docker-compose.stage.yml" deploy@<IP_СЕРВЕРА>:/opt/tracker/stage/
+scp -i $HOME\.ssh\<ИМЯ_SSH_КЛЮЧА> ".\infra\deploy\stage\.env.stage.example" deploy@<IP_СЕРВЕРА>:/opt/tracker/stage/
+scp -i $HOME\.ssh\<ИМЯ_SSH_КЛЮЧА> ".\infra\deploy\stage\deploy-stage.sh" deploy@<IP_СЕРВЕРА>:/opt/tracker/stage/
 ```
 
 Linux/macOS:

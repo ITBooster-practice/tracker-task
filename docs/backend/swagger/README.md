@@ -1,5 +1,7 @@
 # Swagger API Документация
 
+API публикует OpenAPI через `@nestjs/swagger` 12. Настройка документа и общие декораторы ответов находятся в `apps/api/src/utils/swagger.util.ts`, описание API — в `apps/api/src/auth/config/swagger.config.ts`.
+
 ## Быстрый старт
 
 | URL                                  | Описание     |
@@ -7,13 +9,6 @@
 | <http://localhost:3000/api/docs>     | Swagger UI   |
 | <http://localhost:3000/swagger.json> | OpenAPI JSON |
 | <http://localhost:3000/swagger.yaml> | OpenAPI YAML |
-
-## Установка зависимостей
-
-```bash
-cd apps/api
-pnpm add @nestjs/swagger nestjs-zod
-```
 
 ## Архитектура Swagger
 
@@ -43,19 +38,14 @@ export function getSwaggerConfig() {
 ### `swagger.util.ts`
 
 ```typescript
-import {
-	ApiExtraModels,
-	ApiOkResponse,
-	getSchemaPath,
-	SwaggerModule,
-} from '@nestjs/swagger'
-import { cleanupOpenApiDoc } from 'nestjs-zod'
+import type { INestApplication } from '@nestjs/common'
+import { SwaggerModule } from '@nestjs/swagger'
 import { getSwaggerConfig } from 'src/auth/config/swagger.config'
 
 export function setupSwagger(app: INestApplication) {
 	const config = getSwaggerConfig()
 	const document = SwaggerModule.createDocument(app, config)
-	SwaggerModule.setup('api/docs', app, cleanupOpenApiDoc(document), {
+	SwaggerModule.setup('api/docs', app, document, {
 		jsonDocumentUrl: '/swagger.json',
 		yamlDocumentUrl: '/swagger.yaml',
 		swaggerOptions: { withCredentials: true }, // Передаёт cookie (refreshToken)
@@ -79,7 +69,7 @@ export function setupSwagger(app: INestApplication) {
 @Get()
 getUserTeams(
 	@Authorized('id') userId: string,
-	@Query() pagination: PaginationQueryDto,
+	@Query({ schema: paginationQueryDtoSchema }) pagination: PaginationQueryDto,
 ) {
 	return this.teamsService.getUserTeams(userId, pagination)
 }
@@ -96,28 +86,27 @@ const app = await NestFactory.create(AppModule)
 setupSwagger(app)
 ```
 
-## Интеграция с Zod (nestjs-zod)
+## Схемы входных данных
 
-DTO-классы наследуются от `createZodDto()` — схемы генерируются автоматически.
+NestJS получает Zod-схему через `@Body({ schema })` или `@Query({ schema })`. `@nestjs/swagger` использует эти же метаданные для описания входных данных. Порядок создания `*DtoSchema` и выведения типа приведён в [настройке валидации](../../validation/setup.md#подготовить-схему-api).
+
+Для body-схем задавайте `.meta({ id: 'RegisterRequestDto' })`, чтобы сохранить имя компонента OpenAPI. Описания и примеры полей задавайте через `.meta({ description, examples })`. Источник — [register.dto.ts](../../../apps/api/src/auth/dto/register.dto.ts).
+
+Query-схемы оставляйте без `meta.id`, чтобы Swagger развернул поля в отдельные query-параметры. Описания и примеры на самих полях сохраняйте. Например, [paginationQueryDtoSchema](../../../apps/api/src/common/dto/pagination-query.dto.ts) описывает `page` и `limit` через `safeExtend` общей схемы.
 
 ```typescript
-// packages/types/src/auth/...
-export const registerRequestSchema = z.object({
-	name: z.string(),
-	email: z.email({ error: 'Email некорректный' }),
-	password: z.string().min(6, { message: 'Минимум 6 символов' }),
+import type { z } from 'zod'
+
+import { DEFAULT_PAGE, paginationQuerySchema } from '@repo/types'
+
+export const paginationQueryDtoSchema = paginationQuerySchema.safeExtend({
+	page: paginationQuerySchema.shape.page.meta({
+		examples: [DEFAULT_PAGE],
+		description: 'Номер страницы, начиная с 1',
+	}),
 })
-
-// apps/api/src/auth/dto/register.dto.ts
-export class RegisterRequestDto extends createZodDto(registerRequestSchema) {
-	@ApiProperty({ example: 'Иван Иванов' }) name: string
-	@ApiProperty({ example: 'user@example.com' }) email: string
-	@ApiProperty({ example: '123456' }) password: string
-}
+export type PaginationQueryDto = z.infer<typeof paginationQueryDtoSchema>
 ```
-
-**Важно:** `cleanupOpenApiDoc(document)` — обязательно, без него Zod-схемы
-не корректно отображаются в Swagger UI.
 
 ## Документирование эндпоинтов
 
@@ -131,7 +120,7 @@ export class AuthController {
     @ApiConflictResponse({ description: 'Email уже занят' })
     @ApiBadRequestResponse({ description: 'Ошибка валидации' })
     @Post('register')
-    async register(@Body() dto: RegisterRequestDto) { ... }
+    async register(@Body({ schema: registerRequestDtoSchema }) dto: RegisterRequestDto) { ... }
 
     // Защищённый маршрут — кнопка Authorize в UI
     @Authorization()

@@ -115,7 +115,7 @@ apps/api/
     │   │   ├── roles.constants.ts         # ROLES_KEY, TeamRole
     │   │   └── invitations.constants.ts   # TTL invitations, cron, error/log messages
     │   ├── providers/
-    │   │   └── zod-validation.provider.ts  # Кастомный ValidationPipe
+    │   │   └── schema-validation.provider.ts  # StandardSchemaValidationPipe и формат ошибок
     │   └── redis/
     │       ├── redis.constants.ts  # REDIS_CLIENT токен
     │       ├── redis.module.ts     # @Global() модуль, создаёт ioredis-клиент
@@ -152,11 +152,11 @@ apps/api/
 
 | Область    | Стек                                          |
 | ---------- | --------------------------------------------- |
-| Framework  | NestJS                                        |
+| Framework  | NestJS 12                                     |
 | Auth       | Passport + passport-jwt + @nestjs/jwt (HS256) |
 | Passwords  | argon2                                        |
 | Cookies    | cookie-parser                                 |
-| Validation | Zod + nestjs-zod                              |
+| Validation | Zod + StandardSchemaValidationPipe            |
 | Database   | PostgreSQL + Prisma 7.x                       |
 | Cache      | Redis 7 + ioredis                             |
 | API Docs   | @nestjs/swagger                               |

@@ -76,6 +76,8 @@ config({ path: '.env.test' }) // загружает тестовые перем�
 
 > `.env.test` должен лежать в `apps/api/`. В нём тестовые DATABASE_URL, Redis, JWT-секреты.
 
+Скрипты `prisma:migrate:test` и `test:e2e` используют встроенный CLI пакета `dotenv` 18 в формате `dotenv run -f .env.test -- <команда>`. `test:e2e` сначала применяет миграции к тестовой БД, затем запускает Vitest с тем же окружением. Запускайте его из корня через `pnpm --filter api test:e2e` после подготовки тестовых БД и Redis.
+
 ---
 
 ## Моки
@@ -167,7 +169,7 @@ guard.canActivate(createCtx({ id: USER_ID }, null))
 **`createTestApp()`** — поднимает полноценное приложение:
 
 - Импортирует весь `AppModule`
-- Подключает `CustomZodValidationPipe` и `ZodSerializerInterceptor`
+- Регистрирует общий `schemaValidationPipe` через `APP_PIPE` и `useValue`
 - Мокирует `MailService` (не нужно реально отправлять письма)
 - Подключает `cookieParser`
 - Возвращает `{ app, prisma, redisClient }`
