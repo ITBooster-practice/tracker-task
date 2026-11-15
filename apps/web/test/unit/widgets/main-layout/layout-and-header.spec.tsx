@@ -1,10 +1,18 @@
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Header } from '@/widgets/main-layout/ui/header/header'
 import { Layout } from '@/widgets/main-layout/ui/layout'
 import { MainLayout } from '@/widgets/main-layout/ui/main-layout'
 import { FeatureFlagsContext } from '@/shared/lib/feature-flags/context'
+
+const workspace = vi.hoisted(() => ({
+	currentProject: null as { name: string } | null,
+	currentTeam: null as { name: string } | null,
+}))
+vi.mock('@/widgets/main-layout/model/use-workspace-context', () => ({
+	useWorkspaceContext: () => workspace,
+}))
 
 // ─── Мок: ThemeToggle ────────────────────────────────────────────
 vi.mock('@/features/theme', () => ({
@@ -52,7 +60,8 @@ vi.mock('@/widgets/main-layout/ui/layout', () => ({
 }))
 
 // ─── Мок: @repo/ui ───────────────────────────────────────────────
-vi.mock('@repo/ui', () => ({
+vi.mock('@repo/ui', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@repo/ui')>()),
 	Button: ({
 		children,
 		...props
@@ -65,7 +74,19 @@ vi.mock('@repo/ui/icons', () => ({
 	Bell: () => <span data-testid='icon-bell' />,
 }))
 
-afterEach(cleanup)
+beforeEach(() => {
+	workspace.currentProject = null
+	workspace.currentTeam = null
+	vi.stubGlobal('matchMedia', () => ({
+		matches: true,
+		addEventListener() {},
+		removeEventListener() {},
+	}))
+})
+afterEach(() => {
+	cleanup()
+	vi.unstubAllGlobals()
+})
 
 // ─── Layout ──────────────────────────────────────────────────────
 describe('Layout', () => {
@@ -89,6 +110,36 @@ describe('Layout', () => {
 
 // ─── Header ──────────────────────────────────────────────────────
 describe('Header', () => {
+	it.each([
+		[{ name: 'Проект' }, { name: 'Команда' }, 'Проект'],
+		[null, { name: 'Команда' }, 'Команда'],
+		[null, null, 'Tracker Task'],
+	] as const)(
+		'на мобильном показывает текущий контекст и меню после темы (%s)',
+		(project, team, title) => {
+			workspace.currentProject = project
+			workspace.currentTeam = team
+			vi.stubGlobal('matchMedia', () => ({
+				matches: false,
+				addEventListener() {},
+				removeEventListener() {},
+			}))
+			render(<Header />)
+			expect(screen.getByText(title)).toBeDefined()
+			expect(screen.queryByTestId('profile-link')).toBeNull()
+			const theme = screen.getByTestId('theme-toggle')
+			const menu = screen.getByTestId('mobile-trigger')
+			expect(
+				theme.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING,
+			).not.toBe(0)
+		},
+	)
+	it('сохраняет прежний хедер с аккаунтом от 768px', () => {
+		workspace.currentProject = { name: 'Выбранный проект' }
+		render(<Header />)
+		expect(screen.getByTestId('profile-link')).toBeDefined()
+		expect(screen.queryByText('Выбранный проект')).toBeNull()
+	})
 	it('скрывает уведомления до загрузки флагов', () => {
 		render(<Header />)
 

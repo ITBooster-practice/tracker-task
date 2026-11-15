@@ -104,6 +104,11 @@ const Wrapper = ({ children }: React.PropsWithChildren) => (
 )
 
 beforeEach(() => {
+	vi.stubGlobal('matchMedia', () => ({
+		matches: true,
+		addEventListener() {},
+		removeEventListener() {},
+	}))
 	vi.stubGlobal(
 		'ResizeObserver',
 		class {

@@ -137,6 +137,11 @@ const render = (ui: React.ReactNode) => renderWithSidebar(ui, { sidebarStore })
 
 describe('Sidebar', () => {
 	beforeEach(() => {
+		vi.stubGlobal('matchMedia', () => ({
+			matches: true,
+			addEventListener() {},
+			removeEventListener() {},
+		}))
 		writeSidebarCookie(undefined)
 		localStorage.removeItem('sidebar-state')
 		sidebarStore = createSideBarStore()
@@ -161,7 +166,10 @@ describe('Sidebar', () => {
 		sidebarStore.setState({ isOpen: true })
 	})
 
-	afterEach(cleanup)
+	afterEach(() => {
+		cleanup()
+		vi.unstubAllGlobals()
+	})
 
 	it('развёрнутый (forceOpen=true) — показывает заголовок workspace', () => {
 		sidebarStore.getState().close()
