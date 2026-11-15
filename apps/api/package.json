@@ -9,11 +9,11 @@
 		"prisma.config.mjs"
 	],
 	"scripts": {
-		"dev": "nest start --watch",
+		"dev": "nest start --watch --config nest-cli.dev.json",
 		"prebuild": "prisma generate",
 		"build": "nest build",
 		"start": "nest start",
-		"start:debug": "nest start --debug --watch",
+		"start:debug": "nest start --debug --watch --config nest-cli.dev.json",
 		"start:prod": "node dist/main",
 		"pretest": "pnpm --filter @repo/vitest-config build && prisma generate",
 		"test": "vitest run --reporter=verbose",
@@ -31,7 +31,8 @@
 		"prisma:migrate": "prisma migrate dev",
 		"prisma:studio": "prisma studio",
 		"prisma:seed": "ts-node prisma/seed.ts",
-		"prisma:reset": "prisma migrate reset --force"
+		"prisma:reset": "prisma migrate reset --force",
+		"dev:clean": "node -e \"require('node:fs').rmSync('dist-dev', { recursive: true, force: true })\""
 	},
 	"dependencies": {
 		"@nestjs/common": "^11.1.11",

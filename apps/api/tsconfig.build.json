@@ -1,4 +1,15 @@
 {
-  "extends": "./tsconfig.json",
-  "exclude": ["node_modules", "test", "dist", "**/*spec.ts", ".prettierrc.mjs", "eslint.config.mjs", "vitest.config.mjs", "vitest.config.ts", "vitest.config.e2e.ts"],
+	"extends": "./tsconfig.json",
+	"exclude": [
+		"node_modules",
+		"test",
+		"dist",
+		"dist-dev",
+		"**/*spec.ts",
+		".prettierrc.mjs",
+		"eslint.config.mjs",
+		"vitest.config.mjs",
+		"vitest.config.ts",
+		"vitest.config.e2e.ts"
+	]
 }
