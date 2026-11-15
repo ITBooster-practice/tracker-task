@@ -8,7 +8,7 @@ interface Props {
 
 function Layout({ header, sidebar, children }: Props) {
 	return (
-		<div className='flex h-screen overflow-hidden bg-background'>
+		<div className='flex h-dvh overflow-hidden bg-background md:h-screen'>
 			<aside className='hidden shrink-0 border-r border-r-sidebar-border bg-sidebar text-sidebar-foreground xl:block'>
 				{sidebar}
 			</aside>

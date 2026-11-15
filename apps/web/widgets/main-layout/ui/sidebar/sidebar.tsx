@@ -29,13 +29,14 @@ interface Props {
 	className?: string
 	forceOpen?: boolean
 	onNavigate?: () => void
+	headerActions?: React.ReactNode
 }
 
 function getShortName(name: string) {
 	return name.slice(0, 2).toUpperCase()
 }
 
-const Sidebar = ({ className, forceOpen, onNavigate }: Props) => {
+const Sidebar = ({ className, forceOpen, onNavigate, headerActions }: Props) => {
 	const router = useRouter()
 	const { isOpen: isDesktopOpen } = useSideBarStore()
 	const pathname = usePathname()
@@ -118,7 +119,13 @@ const Sidebar = ({ className, forceOpen, onNavigate }: Props) => {
 				className,
 			)}
 		>
-			<div className={cn('h-14', isOpen ? 'px-3' : 'px-1.5')}>
+			<div
+				className={cn(
+					'h-14',
+					isOpen ? 'px-3' : 'px-1.5',
+					headerActions && 'flex shrink-0 items-center gap-3',
+				)}
+			>
 				<Link
 					href={ROUTES.home}
 					aria-label={sidebarWorkspace.title}
@@ -129,6 +136,7 @@ const Sidebar = ({ className, forceOpen, onNavigate }: Props) => {
 							'justify-center': !isOpen,
 							'gap-3': isOpen,
 						},
+						headerActions && 'min-w-0 flex-1',
 					)}
 				>
 					<div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-[calc(var(--radius-control)-2px)] bg-sidebar-primary text-sidebar-primary-foreground'>
@@ -142,6 +150,7 @@ const Sidebar = ({ className, forceOpen, onNavigate }: Props) => {
 						</div>
 					)}
 				</Link>
+				{headerActions}
 			</div>
 
 			<div className='flex flex-1 flex-col overflow-hidden'>
