@@ -346,7 +346,6 @@ function ProjectBoardContent({
 							onGroupingChange={setGrouping}
 							canManage={canManage}
 							onConfigureBoard={() => setEditor({})}
-							onAddColumn={() => setEditor({ addColumnOnOpen: true })}
 							disabled={isMutating || moveTask.isPending}
 						/>,
 					)}
@@ -419,6 +418,7 @@ function ProjectBoardContent({
 					onCreateTask={
 						selectedColumn ? () => openCreateForm(selectedColumn.id) : undefined
 					}
+					onAddColumn={canManage ? () => setEditor({ addColumnOnOpen: true }) : undefined}
 					disabled={isMutating || moveTask.isPending}
 				/>
 			)}
@@ -554,13 +554,21 @@ function ProjectBoardPage({ teamId, projectId, boardId }: ProjectBoardPageViewPr
 					variant={mobile ? 'ghost' : 'outline'}
 					className={cn(
 						'min-w-0 max-w-full justify-start gap-2.5 border-border bg-card px-2.5 py-0 text-left text-[30px] leading-8 font-semibold tracking-[inherit] shadow-none',
-						mobile && 'flex-1 border-0 bg-transparent px-0 text-[22px] leading-7',
+						mobile &&
+							'group/board-picker flex-1 border-0 bg-transparent px-0 text-[22px] leading-7',
 					)}
 					title='Переключить доску'
 					aria-label={mobile ? 'Выбрать доску' : undefined}
 				>
 					<span className='truncate py-1'>{boardName}</span>
-					<ChevronDown aria-hidden className='size-5 shrink-0' />
+					<ChevronDown
+						aria-hidden
+						className={cn(
+							'size-5 shrink-0',
+							mobile &&
+								'transition-transform group-data-[state=open]/board-picker:rotate-180 motion-reduce:transition-none',
+						)}
+					/>
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent
