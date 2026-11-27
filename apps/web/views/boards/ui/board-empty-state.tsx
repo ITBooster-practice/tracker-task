@@ -65,7 +65,7 @@ export function BoardEmptyState({
 	return (
 		<EmptyState
 			headingLevel='h2'
-			className='mx-auto max-w-[560px] rounded-none border-0 p-0 [&>div:nth-child(2)]:space-y-4 [&_h2]:leading-8 [&_p]:text-base [&_p]:leading-6 [&_p]:wrap-anywhere'
+			className='mx-auto max-w-[560px] rounded-none border-0 p-0 [&>div:nth-child(2)]:space-y-4 [&_h2]:leading-8 max-md:[&_h2]:text-xl max-md:[&_h2]:leading-7 [&_p]:text-base [&_p]:leading-6 [&_p]:wrap-anywhere max-md:[&_p]:text-sm max-md:[&_p]:leading-5'
 			icon={<Icon aria-hidden className='size-6' />}
 			title={title}
 			description={description}

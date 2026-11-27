@@ -1,9 +1,10 @@
 'use client'
 
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 
 import {
 	Button,
+	cn,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
@@ -29,6 +30,7 @@ interface MobileBoardColumnProps {
 	totalTasks?: number
 	onClearFilters?: () => void
 	hasFilters?: boolean
+	emptyState?: ReactNode
 	disabled?: boolean
 }
 
@@ -43,6 +45,7 @@ export function MobileBoardColumn({
 	totalTasks = column.tasks.length,
 	onClearFilters,
 	hasFilters,
+	emptyState,
 	disabled = false,
 }: MobileBoardColumnProps) {
 	const id = useId()
@@ -75,9 +78,12 @@ export function MobileBoardColumn({
 		<section
 			key={column.id}
 			aria-labelledby={`${id}-column`}
-			className='min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-5'
+			className={cn(
+				'min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-5',
+				emptyState && 'flex flex-col',
+			)}
 		>
-			<div className='mb-3 flex min-w-0 items-center justify-between gap-3'>
+			<div className='mb-3 flex min-w-0 shrink-0 items-center justify-between gap-3'>
 				<h2
 					id={`${id}-column`}
 					className='min-w-0 text-sm font-semibold leading-5 break-words'
@@ -182,6 +188,8 @@ export function MobileBoardColumn({
 						)
 					})
 				)
+			) : emptyState ? (
+				<div className='my-auto shrink-0 py-4'>{emptyState}</div>
 			) : (
 				<div className='space-y-3 rounded-[var(--radius-control)] border border-dashed border-border p-5 text-center'>
 					<p className='text-sm leading-5 text-muted-foreground'>

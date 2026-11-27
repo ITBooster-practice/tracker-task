@@ -279,6 +279,22 @@ function ProjectBoardContent({
 			})
 	}
 
+	const emptyState =
+		visibleTasks === 0 ? (
+			<BoardEmptyState
+				totalTasks={totalTasks}
+				filters={effectiveFilters}
+				assigneeOptions={assigneeOptions}
+				onCreateTask={() => openCreateForm(mobile ? selectedColumn?.id : undefined)}
+				onClearSearch={() => {
+					updateFilters({ query: '' })
+					searchInput.current?.focus()
+				}}
+				onResetFilters={clearFilters}
+				disabled={isMutating || moveTask.isPending}
+			/>
+		) : undefined
+
 	return (
 		<>
 			{!mobile && (
@@ -412,6 +428,7 @@ function ProjectBoardContent({
 					}
 					onClearFilters={clearFilters}
 					hasFilters={hasProjectBoardFilters(effectiveFilters)}
+					emptyState={emptyState}
 					disabled={isMutating || moveTask.isPending}
 				/>
 			)}
@@ -431,22 +448,7 @@ function ProjectBoardContent({
 			{!mobile && columns.length > 0 && (
 				<Board
 					pendingTasks={visiblePendingTasks}
-					emptyState={
-						visibleTasks === 0 ? (
-							<BoardEmptyState
-								totalTasks={totalTasks}
-								filters={effectiveFilters}
-								assigneeOptions={assigneeOptions}
-								onCreateTask={() => openCreateForm()}
-								onClearSearch={() => {
-									updateFilters({ query: '' })
-									searchInput.current?.focus()
-								}}
-								onResetFilters={clearFilters}
-								disabled={isMutating || moveTask.isPending}
-							/>
-						) : undefined
-					}
+					emptyState={emptyState}
 					grouping={grouping}
 					lanes={lanes}
 					columns={visibleColumns}

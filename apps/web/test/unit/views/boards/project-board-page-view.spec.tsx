@@ -318,6 +318,8 @@ describe('ProjectBoardPageView', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Готово: 0 задач' }))
 		expect(screen.queryByRole('button', { name: 'Задача из API' })).toBeNull()
 		expect(screen.getByRole('heading', { name: 'Готово' })).toBeDefined()
+		expect(screen.getByText('В этой колонке пока нет задач.')).toBeDefined()
+		expect(screen.queryByText('На доске пока нет задач')).toBeNull()
 		fireEvent.click(screen.getByRole('button', { name: 'Задача' }))
 		fireEvent.change(await screen.findByLabelText('Название'), {
 			target: { value: 'Мобильная задача' },
@@ -331,6 +333,116 @@ describe('ProjectBoardPageView', () => {
 			),
 		)
 	})
+	it.each([390, 767])(
+		'на пустой мобильной доске при ширине %s создаёт первую задачу в выбранной колонке',
+		async (width) => {
+			vi.stubGlobal('matchMedia', (query: string) => ({
+				matches: query === '(max-width: 767px)' && width < 768,
+				addEventListener() {},
+				removeEventListener() {},
+			}))
+			const view = movableView()
+			view.columns.forEach((column) => {
+				column.tasks = []
+			})
+			tasksServiceMock.getBoard.mockResolvedValue(view)
+			render(<ProjectBoardPageView teamId='team-1' projectId='project-1' />, {
+				wrapper: Wrapper,
+			})
+			await screen.findByRole('heading', { name: 'На доске пока нет задач' })
+			expect(screen.getByText('0 задач на доске')).toBeDefined()
+			expect(screen.getByRole('navigation', { name: 'Колонки доски' })).toBeDefined()
+			fireEvent.click(screen.getByRole('button', { name: 'Готово: 0 задач' }))
+			fireEvent.click(screen.getByRole('button', { name: 'Создать первую задачу' }))
+			fireEvent.change(await screen.findByLabelText('Название'), {
+				target: { value: 'Первая мобильная задача' },
+			})
+			fireEvent.submit(screen.getByLabelText('Название').closest('form')!)
+			await waitFor(() =>
+				expect(tasksServiceMock.create).toHaveBeenCalledWith(
+					'team-1',
+					'project-1',
+					expect.objectContaining({
+						title: 'Первая мобильная задача',
+						boardColumnId: 'target',
+					}),
+				),
+			)
+		},
+	)
+
+	it.each([767, 768])(
+		'при ширине %s очищает пустой поиск, сохраняя фильтры и группировку',
+		async (width) => {
+			vi.stubGlobal('matchMedia', (query: string) => ({
+				matches:
+					query === '(min-width: 768px)'
+						? width >= 768
+						: query === '(max-width: 767px)' && width < 768,
+				addEventListener() {},
+				removeEventListener() {},
+			}))
+			resetBoardHistoryMock(
+				'/teams/team-1/projects/project-1/board?boardId=board-1&priority=HIGH&groupBy=assignee&q=несуществующая&extra=keep',
+			)
+			const view = movableView()
+			view.columns[0]!.tasks[0]!.priority = 'HIGH'
+			tasksServiceMock.getBoard.mockResolvedValue(view)
+			render(<ProjectBoardPageView teamId='team-1' projectId='project-1' />, {
+				wrapper: Wrapper,
+			})
+			const heading = await screen.findByRole('heading', { name: 'Ничего не найдено' })
+			expect(
+				screen.getByText(/По запросу «несуществующая» с текущими фильтрами/),
+			).toBeDefined()
+			fireEvent.click(
+				within(heading.closest('section')!).getByRole('button', {
+					name: 'Очистить поиск',
+				}),
+			)
+			await screen.findByText('Задача из API')
+			expect(window.location.search).toBe(
+				'?boardId=board-1&priority=HIGH&groupBy=assignee&extra=keep',
+			)
+			expect(document.activeElement).toBe(screen.getByLabelText('Поиск задач'))
+		},
+	)
+
+	it.each([767, 768])(
+		'при ширине %s показывает причину пустых фильтров и сбрасывает условия',
+		async (width) => {
+			vi.stubGlobal('matchMedia', (query: string) => ({
+				matches:
+					query === '(min-width: 768px)'
+						? width >= 768
+						: query === '(max-width: 767px)' && width < 768,
+				addEventListener() {},
+				removeEventListener() {},
+			}))
+			resetBoardHistoryMock(
+				'/teams/team-1/projects/project-1/board?boardId=board-1&type=BUG&priority=LOW&groupBy=assignee&extra=keep',
+			)
+			tasksServiceMock.getBoard.mockResolvedValue(movableView())
+			render(<ProjectBoardPageView teamId='team-1' projectId='project-1' />, {
+				wrapper: Wrapper,
+			})
+			const heading = await screen.findByRole('heading', {
+				name: 'Нет задач с такими фильтрами',
+			})
+			expect(screen.getByText(/не соответствует условиям/).textContent).toContain(
+				'«Баг» и «Низкий приоритет»',
+			)
+			fireEvent.click(
+				within(heading.closest('section')!).getByRole('button', {
+					name: 'Сбросить фильтры',
+				}),
+			)
+			await screen.findByText('Задача из API')
+			expect(window.location.search).toBe('?boardId=board-1&groupBy=assignee&extra=keep')
+			expect(document.activeElement).toBe(screen.getByLabelText('Поиск задач'))
+		},
+	)
+
 	it.each([390, 767])(
 		'при ширине %s открывает настройки выбранной колонки из её меню',
 		async (width) => {
