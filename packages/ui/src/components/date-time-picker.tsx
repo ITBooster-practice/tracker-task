@@ -9,6 +9,7 @@ import {
 	type ComponentProps,
 } from 'react'
 import { CalendarIcon } from 'lucide-react'
+import { cn } from '../lib/utils'
 import { Button } from './button'
 import { Calendar } from './calendar'
 import { CalendarMonthYear } from './calendar-month-year'
@@ -44,6 +45,7 @@ export interface DateTimePickerProps {
 	startYear?: number
 	endYear?: number
 	description?: string
+	popoverContentClassName?: string
 	inputProps?: Pick<
 		ComponentProps<typeof Input>,
 		'ref' | 'onBlur' | 'aria-invalid' | 'aria-describedby'
@@ -65,6 +67,7 @@ export function DateTimePicker({
 	startYear,
 	endYear,
 	description,
+	popoverContentClassName,
 	inputProps,
 }: DateTimePickerProps) {
 	const generatedId = useId()
@@ -254,7 +257,10 @@ export function DateTimePicker({
 							</PopoverTrigger>
 							<PopoverContent
 								align='end'
-								className='w-auto p-0 duration-200 ease-out motion-reduce:animate-none!'
+								className={cn(
+									'w-auto p-0 duration-200 ease-out motion-reduce:animate-none!',
+									popoverContentClassName,
+								)}
 							>
 								<Calendar
 									mode='single'

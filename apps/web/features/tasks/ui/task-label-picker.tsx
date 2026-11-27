@@ -8,12 +8,13 @@ import {
 	taskLabelKey,
 	taskLabelNameSchema,
 } from '@repo/types'
-import { Button, Input, Label } from '@repo/ui'
-import { Plus, Search, X } from '@repo/ui/icons'
+import { Button, cn, Input, Label } from '@repo/ui'
+import { Plus, Search, Tag, X } from '@repo/ui/icons'
 
 import { useTaskLabels } from '@/shared/api/use-task-labels'
 
 interface TaskLabelPickerProps {
+	mobile?: boolean
 	teamId: string
 	projectId: string
 	value: string[]
@@ -25,6 +26,7 @@ interface TaskLabelPickerProps {
 }
 
 export function TaskLabelPicker({
+	mobile = false,
 	teamId,
 	projectId,
 	value,
@@ -70,9 +72,20 @@ export function TaskLabelPicker({
 	}
 	return (
 		<div className='space-y-2'>
-			<Label htmlFor={`${id}-search`} className='text-sm leading-5'>
-				Метки
-			</Label>
+			{mobile ? (
+				<div className='flex items-center justify-between'>
+					<Label htmlFor={`${id}-search`} className='text-base leading-6 font-semibold'>
+						Метки
+					</Label>
+					<span aria-hidden className='text-xs leading-4 text-muted-foreground'>
+						{value.length + available.length}
+					</span>
+				</div>
+			) : (
+				<Label htmlFor={`${id}-search`} className='text-sm leading-5'>
+					Метки
+				</Label>
+			)}
 			<div
 				role='group'
 				aria-label='Выбор меток'
@@ -81,7 +94,7 @@ export function TaskLabelPicker({
 				data-invalid={Boolean(message)}
 				className='flex min-h-11 min-w-0 flex-wrap items-center gap-2 rounded-[var(--radius-control)] border border-input bg-card px-3 py-2 shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 data-[invalid=true]:border-destructive data-[invalid=true]:ring-destructive/20 dark:data-[invalid=true]:ring-destructive/40'
 			>
-				{value.length > 0 && (
+				{!mobile && value.length > 0 && (
 					<ul role='list' aria-label='Метки задачи' className='contents'>
 						{value.map((label) => (
 							<li key={taskLabelKey(label)} className='flex min-w-0 max-w-full'>
@@ -120,7 +133,10 @@ export function TaskLabelPicker({
 						placeholder={
 							value.length ? 'Добавить ещё метку…' : 'Найти или создать метку…'
 						}
-						className='h-6 border-0 bg-transparent p-0 shadow-none focus-visible:ring-0 disabled:opacity-100 dark:bg-transparent'
+						className={cn(
+							'h-6 border-0 bg-transparent p-0 shadow-none focus-visible:ring-0 disabled:opacity-100 dark:bg-transparent',
+							mobile && 'text-base',
+						)}
 						aria-invalid={Boolean(message)}
 						aria-describedby={`${id}-hint${message ? ` ${id}-error` : ''}`}
 						onBlur={onBlur}
@@ -139,7 +155,38 @@ export function TaskLabelPicker({
 					</span>
 				</div>
 			</div>
-			{available.length > 0 && (
+			{mobile && (
+				<div className='grid min-w-0 grid-cols-2 gap-2'>
+					{[...value, ...available.slice(0, 8)].map((label) => {
+						const active = selected.has(taskLabelKey(label))
+						return (
+							<Button
+								key={taskLabelKey(label)}
+								type='button'
+								variant='outline'
+								aria-pressed={active}
+								aria-label={`${active ? 'Снять' : 'Добавить'} метку «${label}»`}
+								disabled={disabled || (!active && limitReached)}
+								className='h-9 min-w-0 justify-start gap-2 rounded-lg bg-transparent px-2.5 font-normal aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary dark:bg-transparent dark:aria-pressed:bg-primary/10'
+								onClick={() =>
+									active
+										? onChange(
+												value.filter(
+													(item) => taskLabelKey(item) !== taskLabelKey(label),
+												),
+											)
+										: add(label)
+								}
+							>
+								<Tag aria-hidden />
+								<span className='min-w-0 flex-1 truncate text-left'>{label}</span>
+								{active && <X aria-hidden />}
+							</Button>
+						)
+					})}
+				</div>
+			)}
+			{!mobile && available.length > 0 && (
 				<div className='flex min-w-0 flex-wrap items-center gap-2'>
 					<span className='text-xs text-muted-foreground'>В проекте:</span>
 					{available.slice(0, 8).map((label) => (
@@ -159,7 +206,26 @@ export function TaskLabelPicker({
 					))}
 				</div>
 			)}
-			{draft.success &&
+			{mobile && (
+				<Button
+					type='button'
+					variant='outline'
+					disabled={
+						disabled ||
+						limitReached ||
+						!draft.success ||
+						selected.has(query) ||
+						available.some((label) => taskLabelKey(label) === query)
+					}
+					className='w-full rounded-lg font-normal'
+					onClick={() => add(search)}
+				>
+					<Plus aria-hidden className='size-5' />
+					Создать метку
+				</Button>
+			)}
+			{!mobile &&
+				draft.success &&
 				!selected.has(query) &&
 				!available.some((label) => taskLabelKey(label) === query) && (
 					<Button
@@ -192,7 +258,9 @@ export function TaskLabelPicker({
 			<p id={`${id}-hint`} className='text-xs text-muted-foreground'>
 				{limitReached
 					? `Добавлено ${MAX_TASK_LABELS} меток. Удалите одну, чтобы выбрать другую.`
-					: 'Можно выбрать несколько. Новая метка: введите название и нажмите Enter.'}
+					: mobile
+						? 'Можно выбрать несколько меток. Новые создаются кнопкой.'
+						: 'Можно выбрать несколько. Новая метка: введите название и нажмите Enter.'}
 			</p>
 			{message && (
 				<p id={`${id}-error`} role='alert' className='text-sm text-destructive'>
