@@ -11,6 +11,7 @@ import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
+	useMediaQuery,
 } from '@repo/ui'
 import { Check, Palette, X } from '@repo/ui/icons'
 
@@ -30,6 +31,7 @@ export function ColumnColorPicker({
 	className?: string
 	onChange: (color: BoardColumnColor) => void
 }) {
+	const mobile = useMediaQuery('(max-width: 767px)')
 	const [open, setOpen] = useState(false)
 	const headingId = useId()
 	const descriptionId = useId()
@@ -69,7 +71,7 @@ export function ColumnColorPicker({
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent
-				align='end'
+				align={mobile ? 'start' : 'end'}
 				collisionPadding={16}
 				aria-labelledby={headingId}
 				aria-describedby={descriptionId}

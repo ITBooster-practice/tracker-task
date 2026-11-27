@@ -171,7 +171,9 @@ export function ColumnDraftRow({
 			className={cn(
 				'relative min-w-0 motion-reduce:transition-none',
 				isNew
-					? 'flex flex-col gap-3 bg-primary/5 p-4'
+					? mobile
+						? 'flex flex-col gap-3 bg-primary/5 p-3'
+						: 'flex flex-col gap-3 bg-primary/5 p-4'
 					: mobile
 						? 'flex flex-col gap-3 bg-card p-3'
 						: 'flex min-h-16 flex-wrap items-center gap-2 px-3 py-2.5',
@@ -187,7 +189,14 @@ export function ColumnDraftRow({
 				<>
 					<div className='flex min-w-0 items-center gap-2'>
 						{!mobile && grip}
-						<p className='min-w-0 text-sm leading-5 font-semibold'>Новая колонка</p>
+						<p
+							className={cn(
+								'min-w-0 text-sm leading-5 font-semibold',
+								mobile && 'text-lg leading-6',
+							)}
+						>
+							Новая колонка
+						</p>
 						<div className='ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2'>
 							{taskCount > 0 && (
 								<ColumnTaskCount current={column.taskCount} total={taskCount} />
@@ -195,8 +204,18 @@ export function ColumnDraftRow({
 							<span className='text-xs leading-4 text-primary'>Не сохранена</span>
 						</div>
 					</div>
-					<div className='flex min-w-0 flex-wrap items-end gap-3'>
-						<div className='min-w-0 flex-1 basis-48 space-y-1.5'>
+					<div
+						className={cn(
+							'min-w-0 items-end gap-3',
+							mobile ? 'grid grid-cols-[minmax(0,1fr)_44px]' : 'flex flex-wrap',
+						)}
+					>
+						<div
+							className={cn(
+								'min-w-0 space-y-1.5',
+								mobile ? 'col-span-2' : 'flex-1 basis-48',
+							)}
+						>
 							<Label htmlFor={fieldId} required className='leading-5'>
 								Название
 							</Label>
@@ -204,7 +223,10 @@ export function ColumnDraftRow({
 								ref={input}
 								id={fieldId}
 								aria-label='Название новой колонки'
-								className='h-10'
+								className={cn(
+									mobile ? 'h-11 bg-background' : 'h-10',
+									selectedControlClassName,
+								)}
 								value={column.title}
 								maxLength={100}
 								disabled={disabled}
@@ -222,7 +244,7 @@ export function ColumnDraftRow({
 							</Label>
 							<ColumnColorPicker
 								id={`${fieldId}-color`}
-								className={selectedControlClassName}
+								className={cn(selectedControlClassName, mobile && 'w-full')}
 								column={column}
 								disabled={disabled}
 								onChange={(color) => onChange({ color })}
@@ -275,6 +297,7 @@ export function ColumnDraftRow({
 										ref={input}
 										aria-label='Название колонки'
 										data-board-column-rename
+										className={cn(mobile && 'bg-background', selectedControlClassName)}
 										aria-invalid={invalidTitle || undefined}
 										aria-describedby={invalidTitle ? errorId : undefined}
 										value={column.title}
