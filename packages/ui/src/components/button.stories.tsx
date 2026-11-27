@@ -56,6 +56,35 @@ export const Outline: Story = {
 	},
 }
 
+export const BoardColumnSelection: Story = {
+	render: () => {
+		const controlClassName =
+			'border-board-column-control-border bg-board-column-control text-foreground hover:border-board-column-ring hover:bg-board-column-control hover:text-foreground focus-visible:border-board-column-ring focus-visible:ring-board-column-ring/50 disabled:opacity-40 dark:border-board-column-control-border dark:bg-board-column-control dark:hover:bg-board-column-control'
+		return (
+			<section
+				className='w-[358px] max-w-full space-y-3 bg-board-column-selected p-3 text-foreground ring-2 ring-board-column-ring ring-inset'
+				aria-label='Выбранная колонка'
+			>
+				<h2 className='text-lg leading-6 font-semibold'>Бэклог</h2>
+				<div className='grid grid-cols-2 gap-2'>
+					<Button variant='outline' className={controlClassName}>
+						Цвет
+					</Button>
+					<Button variant='outline' className={controlClassName}>
+						Название
+					</Button>
+					<Button variant='outline' className={controlClassName} disabled>
+						Выше
+					</Button>
+					<Button variant='outline' className={controlClassName}>
+						Ниже
+					</Button>
+				</div>
+			</section>
+		)
+	},
+}
+
 export const Ghost: Story = {
 	args: {
 		children: 'Click me',

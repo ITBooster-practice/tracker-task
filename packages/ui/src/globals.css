@@ -112,6 +112,10 @@ html {
 	--color-choice-accent: var(--choice-accent);
 	--color-surface-1: var(--surface-1);
 	--color-surface-2: var(--surface-2);
+	--color-board-column-selected: var(--board-column-selected);
+	--color-board-column-ring: var(--board-column-ring);
+	--color-board-column-control: var(--board-column-control);
+	--color-board-column-control-border: var(--board-column-control-border);
 	--color-chart-1: var(--chart-1);
 	--color-chart-2: var(--chart-2);
 	--color-chart-3: var(--chart-3);
@@ -136,6 +140,10 @@ html {
 	--board-orange: oklch(0.6 0.13 55);
 	--board-red: oklch(0.56 0.15 25);
 	--board-violet: oklch(0.56 0.16 295);
+	--board-column-selected: oklch(0.949484 0.021207 259.190804);
+	--board-column-ring: oklch(0.540391 0.164144 258.869744);
+	--board-column-control: oklch(1 0 0);
+	--board-column-control-border: oklch(0.820847 0.01184 252.106858);
 	--radius: 0.375rem;
 	--radius-control: 8px;
 	--radius-surface: 10px;
@@ -198,6 +206,10 @@ html {
 	--board-orange: oklch(0.76 0.14 55);
 	--board-red: oklch(0.73 0.16 25);
 	--board-violet: oklch(0.73 0.16 295);
+	--board-column-selected: oklch(0.366014 0.054575 254.121913);
+	--board-column-ring: oklch(0.797387 0.102984 257.67083);
+	--board-column-control: oklch(0.232833 0.028512 257.525387);
+	--board-column-control-border: oklch(0.554391 0.040717 257.416613);
 	color-scheme: dark;
 	--background: oklch(0.181 0.03 259.605);
 	--foreground: oklch(0.984 0.002 247.839);
