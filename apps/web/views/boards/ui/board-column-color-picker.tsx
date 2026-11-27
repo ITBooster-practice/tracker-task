@@ -21,11 +21,13 @@ export function ColumnColorPicker({
 	column,
 	disabled,
 	id,
+	className,
 	onChange,
 }: {
 	column: Pick<ColumnDraft, 'title' | 'color' | 'isNew'>
 	disabled: boolean
 	id?: string
+	className?: string
 	onChange: (color: BoardColumnColor) => void
 }) {
 	const [open, setOpen] = useState(false)
@@ -44,6 +46,7 @@ export function ColumnColorPicker({
 					className={cn(
 						'data-[state=open]:border-primary data-[state=open]:bg-primary/10 data-[state=open]:text-primary data-[state=open]:hover:bg-primary/15 data-[state=open]:hover:text-primary dark:data-[state=open]:border-primary dark:data-[state=open]:bg-primary/10 dark:data-[state=open]:hover:bg-primary/15',
 						column.isNew && 'max-w-full justify-start px-3',
+						className,
 					)}
 					disabled={disabled}
 					aria-label={`Изменить цвет колонки «${title}»`}
@@ -70,7 +73,7 @@ export function ColumnColorPicker({
 				collisionPadding={16}
 				aria-labelledby={headingId}
 				aria-describedby={descriptionId}
-				className='flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-4 rounded-[var(--radius-control)] p-4'
+				className='flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-4 rounded-[var(--radius-control)] p-4 max-md:pointer-events-auto'
 			>
 				<div className='space-y-1'>
 					<div className='flex items-center justify-between gap-3'>

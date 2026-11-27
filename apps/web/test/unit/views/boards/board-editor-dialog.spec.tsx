@@ -910,24 +910,105 @@ it('не закрывает новый проект и не уведомляет
 	success.mockRestore()
 })
 
-it('возвращает черновик из подтверждения в мобильном Sheet', async () => {
-	vi.stubGlobal('matchMedia', () => ({
-		matches: false,
+it.each([767, 768])(
+	'возвращает черновик из подтверждения при ширине %spx',
+	async (width) => {
+		vi.stubGlobal('matchMedia', (query: string) => ({
+			matches: query === '(max-width: 767px)' && width < 768,
+			addEventListener: vi.fn(),
+			removeEventListener: vi.fn(),
+		}))
+		renderEditor()
+		expect(screen.getByRole('dialog').getAttribute('data-slot')).toBe(
+			width < 768 ? 'drawer-content' : 'sheet-content',
+		)
+		await change(
+			screen.getByRole('textbox', { name: 'Название доски' }),
+			'Мобильный черновик',
+		)
+		await click(screen.getByRole('button', { name: 'Архивировать доску' }))
+		expect(screen.getAllByRole('dialog')).toHaveLength(1)
+		expect(screen.getByRole('dialog', { name: 'Архивировать доску' })).toBeDefined()
+		await click(screen.getByRole('button', { name: 'Отмена' }))
+		expect(screen.getByRole('textbox', { name: 'Название доски' })).toHaveProperty(
+			'value',
+			'Мобильный черновик',
+		)
+		expect(boardsServiceMock.archive).not.toHaveBeenCalled()
+	},
+)
+
+it.each([
+	{ action: 'Выше', source: 1, order: [1, 0, 2] },
+	{ action: 'Ниже', source: 1, order: [0, 2, 1] },
+	{ action: 'В начало', source: 2, order: [2, 0, 1] },
+	{ action: 'В конец', source: 0, order: [1, 2, 0] },
+])(
+	'сохраняет мобильный порядок после команды «$action»',
+	async ({ action, source, order }) => {
+		vi.stubGlobal('matchMedia', (query: string) => ({
+			matches: query === '(max-width: 767px)',
+			addEventListener: vi.fn(),
+			removeEventListener: vi.fn(),
+		}))
+		const board = chainView()
+		boardsServiceMock.update.mockResolvedValue(createBoardListItemFixture())
+		renderEditor(board)
+		const commands = (index: number) =>
+			within(
+				screen.getByRole('group', {
+					name: `Порядок колонки «${board.columns[index]!.title}»`,
+				}),
+			)
+		expect(commands(0).getByRole('button', { name: 'Выше' })).toHaveProperty(
+			'disabled',
+			true,
+		)
+		expect(commands(0).getByRole('button', { name: 'В начало' })).toHaveProperty(
+			'disabled',
+			true,
+		)
+		expect(commands(2).getByRole('button', { name: 'Ниже' })).toHaveProperty(
+			'disabled',
+			true,
+		)
+		expect(commands(2).getByRole('button', { name: 'В конец' })).toHaveProperty(
+			'disabled',
+			true,
+		)
+		await click(commands(source).getByRole('button', { name: action }))
+		expect(boardsServiceMock.update).not.toHaveBeenCalled()
+		await save()
+		await waitFor(() => expect(boardsServiceMock.update).toHaveBeenCalledOnce())
+		expect(
+			boardsServiceMock.update.mock.calls[0]![3].columns?.map((column) => column.id),
+		).toEqual(order.map((index) => board.columns[index]!.id))
+	},
+)
+
+it('перемещает мобильную колонку через удалённый черновик, сохраняя перенос задач', async () => {
+	vi.stubGlobal('matchMedia', (query: string) => ({
+		matches: query === '(max-width: 767px)',
 		addEventListener: vi.fn(),
 		removeEventListener: vi.fn(),
 	}))
-	renderEditor()
-	await change(
-		screen.getByRole('textbox', { name: 'Название доски' }),
-		'Мобильный черновик',
+	const board = chainView()
+	boardsServiceMock.update.mockResolvedValue(createBoardListItemFixture())
+	renderEditor(board)
+	await markForRemoval('В работе', 'Готово')
+	await click(
+		within(screen.getByRole('group', { name: 'Порядок колонки «Готово»' })).getByRole(
+			'button',
+			{ name: 'В начало' },
+		),
 	)
-	await click(screen.getByRole('button', { name: 'Архивировать доску' }))
-	expect(screen.getAllByRole('dialog')).toHaveLength(1)
-	expect(screen.getByRole('dialog', { name: 'Архивировать доску' })).toBeDefined()
-	await click(screen.getByRole('button', { name: 'Отмена' }))
-	expect(screen.getByRole('textbox', { name: 'Название доски' })).toHaveProperty(
-		'value',
-		'Мобильный черновик',
-	)
-	expect(boardsServiceMock.archive).not.toHaveBeenCalled()
+	await save()
+	await waitFor(() => expect(boardsServiceMock.update).toHaveBeenCalledOnce())
+	expect(boardsServiceMock.update.mock.calls[0]![3]).toMatchObject({
+		columns: [
+			expect.objectContaining({ id: 'final' }),
+			expect.objectContaining({ id: board.columns[0]!.id }),
+		],
+		removedColumns: [{ id: 'done', targetKey: 'DONE' }],
+	})
 })

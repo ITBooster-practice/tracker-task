@@ -27,6 +27,11 @@ import {
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
+	Drawer,
+	DrawerContent,
+	DrawerDescription,
+	DrawerHeader,
+	DrawerTitle,
 	Input,
 	Label,
 	Separator,
@@ -40,7 +45,7 @@ import {
 	useMediaQuery,
 	useOverlayClose,
 } from '@repo/ui'
-import { Archive, Plus } from '@repo/ui/icons'
+import { Archive, Plus, X } from '@repo/ui/icons'
 
 import { useArchiveBoard, useCreateBoard, useUpdateBoard } from '@/shared/api/use-boards'
 import { isApiError } from '@/shared/lib/api/utils'
@@ -84,6 +89,7 @@ function BoardEditorDialogForm({
 }: BoardEditorDialogProps) {
 	const id = useId()
 	const desktop = useMediaQuery('(min-width: 1280px)')
+	const mobile = useMediaQuery('(max-width: 767px)') && !desktop
 	const [opener] = useState(() =>
 		typeof document === 'undefined'
 			? null
@@ -113,6 +119,7 @@ function BoardEditorDialogForm({
 		() => columns.find((column) => column.isNew)?.localId ?? selectedColumnId ?? null,
 	)
 	const [draggingId, setDraggingId] = useState<string | null>(null)
+	const [orderAnnouncement, setOrderAnnouncement] = useState('')
 	const [deletingId, setDeletingId] = useState<string | null>(null)
 	const [targetKey, setTargetKey] = useState('')
 	const [error, setError] = useState<string | null>(null)
@@ -212,6 +219,21 @@ function BoardEditorDialogForm({
 		useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
 	)
 	const deleting = activeColumns.find((column) => column.localId === deletingId)
+	const moveColumn = (column: ColumnDraft, position: number) => {
+		const target = activeColumns[position]
+		if (pending || deleting || !target || target.localId === column.localId) return
+		setColumns((current) =>
+			arrayMove(
+				current,
+				current.findIndex((item) => item.localId === column.localId),
+				current.findIndex((item) => item.localId === target.localId),
+			),
+		)
+		setSelectedId(column.localId)
+		setOrderAnnouncement(
+			`Колонка «${column.title || 'Новая колонка'}»: позиция ${position + 1} из ${activeColumns.length}.`,
+		)
+	}
 	const remove = (column: ColumnDraft, destination: string, requireEmpty = false) => {
 		setColumns((current) =>
 			removeColumnDraft(current, column.localId, destination, requireEmpty),
@@ -301,14 +323,19 @@ function BoardEditorDialogForm({
 			submitting.current = false
 		}
 	}
-	const Root = desktop ? Dialog : Sheet
-	const Content = desktop ? DialogContent : SheetContent
-	const Header = desktop ? DialogHeader : SheetHeader
-	const Title = desktop ? DialogTitle : SheetTitle
-	const Description = desktop ? DialogDescription : SheetDescription
+	const Root = desktop ? Dialog : mobile ? Drawer : Sheet
+	const Content = desktop ? DialogContent : mobile ? DrawerContent : SheetContent
+	const Header = desktop ? DialogHeader : mobile ? DrawerHeader : SheetHeader
+	const Title = desktop ? DialogTitle : mobile ? DrawerTitle : SheetTitle
+	const Description = desktop
+		? DialogDescription
+		: mobile
+			? DrawerDescription
+			: SheetDescription
 	return (
 		<Root
 			open={open}
+			{...(mobile ? { dismissible: !pending && !archiving } : {})}
 			onOpenChange={(open) => {
 				if (!open && !submitting.current) {
 					if (archiving) returnToEditor()
@@ -317,9 +344,13 @@ function BoardEditorDialogForm({
 			}}
 		>
 			<Content
-				{...(!desktop ? { side: 'right' as const } : {})}
-				showCloseButton={!archiving}
+				{...(!desktop && !mobile ? { side: 'right' as const } : {})}
+				{...(!mobile ? { showCloseButton: !archiving } : {})}
 				onEscapeKeyDown={(event) => {
+					if (mobile && archiving && !submitting.current) {
+						event.preventDefault()
+						returnToEditor()
+					}
 					if (
 						event.target instanceof HTMLElement &&
 						event.target.hasAttribute('data-board-column-rename')
@@ -331,7 +362,9 @@ function BoardEditorDialogForm({
 						? archiving
 							? 'flex max-h-[calc(100dvh-3rem)] flex-col gap-0 overflow-hidden bg-popover p-0 sm:max-w-[600px]'
 							: 'flex max-h-[calc(100dvh-3rem)] flex-col gap-0 overflow-hidden bg-popover p-0 sm:max-w-[780px]'
-						: 'flex h-dvh w-full flex-col gap-0 overflow-hidden bg-popover p-0 sm:max-w-[640px]'
+						: mobile
+							? 'flex min-h-0 w-full flex-col gap-0 overflow-hidden bg-popover p-0 data-[vaul-drawer-direction=bottom]:max-h-[calc(100dvh-72px)] data-[vaul-drawer-direction=bottom]:rounded-t-[16px] [&>div:first-child]:mt-2.5 [&>div:first-child]:mb-2.5 [&>div:first-child]:w-9 [&>div:first-child]:bg-muted-foreground/40'
+							: 'flex h-dvh w-full flex-col gap-0 overflow-hidden bg-popover p-0 sm:max-w-[640px]'
 				}
 				onCloseAutoFocus={(event) => {
 					event.preventDefault()
@@ -355,6 +388,7 @@ function BoardEditorDialogForm({
 						closeLabel='Вернуться к настройкам'
 						note='Несохранённые изменения настроек не будут применены.'
 						desktop={desktop}
+						mobile={mobile}
 						pending={pending}
 						error={archiveError}
 						cancelId={`${id}-archive-cancel`}
@@ -363,11 +397,24 @@ function BoardEditorDialogForm({
 					/>
 				) : (
 					<>
-						<Header className='shrink-0 px-4 pt-7 pb-5 text-left sm:px-8'>
-							<Title className='pr-6 text-2xl leading-8'>
+						<Header className='relative shrink-0 px-4 pt-7 pb-5 text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left max-md:gap-2 max-md:pt-6 sm:px-8 max-md:sm:px-4'>
+							{mobile && (
+								<Button
+									type='button'
+									variant='ghost'
+									size='icon'
+									className='absolute top-6 right-4'
+									aria-label={view ? 'Закрыть настройки доски' : 'Закрыть создание доски'}
+									disabled={pending}
+									onClick={() => void close()}
+								>
+									<X aria-hidden />
+								</Button>
+							)}
+							<Title className='pr-6 text-2xl leading-8 font-semibold max-md:pr-14'>
 								{view ? 'Настроить доску' : 'Создать доску'}
 							</Title>
-							<Description>
+							<Description className='max-md:pr-14'>
 								{view?.board.name ?? 'Новая доска'}
 								{projectName && ` · ${projectName}`}
 							</Description>
@@ -378,7 +425,7 @@ function BoardEditorDialogForm({
 								void handleSubmit(event)
 							}}
 						>
-							<div className='min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pb-7 sm:px-8'>
+							<div className='min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pb-7 max-md:pb-6 sm:px-8 max-md:sm:px-4'>
 								<div className='space-y-4'>
 									<div className='space-y-2'>
 										<Label htmlFor={`${id}-name`} required>
@@ -407,12 +454,18 @@ function BoardEditorDialogForm({
 										/>
 									</div>
 								</div>
-								<section className='space-y-3' aria-label='Колонки и порядок'>
+								<section
+									className='space-y-3'
+									aria-label='Колонки и порядок'
+									data-vaul-no-drag
+								>
 									<h2 className='text-lg font-semibold'>Колонки и порядок</h2>
 									<p className='text-sm text-muted-foreground'>
 										{sourceColumn
 											? `Открыто из меню «${sourceColumn.title}». Выбранная колонка выделена синим.`
-											: 'Перетащите колонку за значок слева, чтобы изменить порядок. Название, цвет и удаление — справа.'}
+											: mobile
+												? 'Изменяйте порядок кнопками «Выше», «Ниже», «В начало» и «В конец». Черновик применяется кнопкой «Сохранить изменения».'
+												: 'Перетащите колонку за значок слева, чтобы изменить порядок. Название, цвет и удаление — справа.'}
 									</p>
 									<DndContext
 										id={`board-editor-${id}`}
@@ -498,7 +551,14 @@ function BoardEditorDialogForm({
 																	taskCount={taskCount}
 																	selected={selectedId === column.localId}
 																	disabled={pending}
-																	sortingDisabled={pending || Boolean(deleting)}
+																	sortingDisabled={mobile || pending || Boolean(deleting)}
+																	mobile={mobile}
+																	position={activeColumns.findIndex(
+																		(item) => item.localId === column.localId,
+																	)}
+																	columnCount={activeColumns.length}
+																	moveDisabled={pending || Boolean(deleting)}
+																	onMove={(position) => moveColumn(column, position)}
 																	deleting={deletingId === column.localId}
 																	canDelete={!column.isSystem && activeColumns.length > 1}
 																	onSelect={() => setSelectedId(column.localId)}
@@ -549,6 +609,9 @@ function BoardEditorDialogForm({
 												document.body,
 											)}
 									</DndContext>
+									<p className='sr-only' role='status' aria-live='polite'>
+										{orderAnnouncement}
+									</p>
 									<Button
 										type='button'
 										variant='outline'
@@ -575,6 +638,33 @@ function BoardEditorDialogForm({
 											: 'После создания откроется новая пустая доска. Задачи и фильтры текущей доски не переносятся.'}
 									</p>
 								</section>
+								{view && mobile && (
+									<section
+										className='space-y-2.5 border-t border-border pt-4'
+										aria-label='Архивирование доски'
+									>
+										<h2 className='text-lg leading-7 font-semibold'>
+											Архивирование доски
+										</h2>
+										<p className='text-sm leading-5 text-muted-foreground'>
+											Доска и её задачи перейдут в архив после подтверждения.
+										</p>
+										<Button
+											id={`${id}-archive`}
+											type='button'
+											variant='outline'
+											className='w-full text-choice-warning hover:bg-choice-warning/10 hover:text-choice-warning'
+											disabled={pending}
+											onClick={() => {
+												setArchiveError(null)
+												setArchiving(true)
+											}}
+										>
+											<Archive aria-hidden />
+											Архивировать доску
+										</Button>
+									</section>
+								)}
 								{removed.length > 0 && (
 									<p role='status' className='text-sm text-muted-foreground'>
 										Будет удалено колонок: {removed.length}. Перенос задач применится при
@@ -588,8 +678,8 @@ function BoardEditorDialogForm({
 								)}
 							</div>
 							<Separator />
-							<footer className='flex shrink-0 flex-wrap justify-end gap-3 px-4 py-5 sm:px-8'>
-								{view && (
+							<footer className='flex shrink-0 flex-wrap justify-end gap-3 px-4 py-5 max-md:flex-nowrap max-md:gap-2.5 max-md:pt-3 max-md:pb-[max(24px,env(safe-area-inset-bottom))] sm:px-8 max-md:sm:px-4'>
+								{view && !mobile && (
 									<Button
 										id={`${id}-archive`}
 										type='button'
@@ -609,6 +699,7 @@ function BoardEditorDialogForm({
 								<Button
 									type='button'
 									variant='outline'
+									className='max-md:w-[100px] max-md:shrink-0'
 									disabled={pending}
 									onClick={() => void close()}
 								>
@@ -616,6 +707,7 @@ function BoardEditorDialogForm({
 								</Button>
 								<Button
 									type='submit'
+									className='max-md:min-w-0 max-md:flex-1 max-md:px-3'
 									disabled={
 										pending || Boolean(deleting) || !draft.success || !validRemovals
 									}

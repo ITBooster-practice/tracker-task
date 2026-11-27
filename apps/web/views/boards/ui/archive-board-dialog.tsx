@@ -3,6 +3,9 @@ import {
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
+	DrawerDescription,
+	DrawerHeader,
+	DrawerTitle,
 	SheetDescription,
 	SheetHeader,
 	SheetTitle,
@@ -18,6 +21,7 @@ interface ArchiveBoardDialogProps {
 	closeLabel?: string
 	note?: string
 	desktop: boolean
+	mobile?: boolean
 	pending: boolean
 	error: string | null
 	cancelId: string
@@ -39,21 +43,28 @@ export function ArchiveBoardDialog({
 	closeLabel = 'Закрыть подтверждение архивации',
 	note,
 	desktop,
+	mobile = false,
 	pending,
 	error,
 	cancelId,
 	onCancel,
 	onConfirm,
 }: ArchiveBoardDialogProps) {
-	const Header = desktop ? DialogHeader : SheetHeader
-	const Title = desktop ? DialogTitle : SheetTitle
-	const Description = desktop ? DialogDescription : SheetDescription
+	const Header = desktop ? DialogHeader : mobile ? DrawerHeader : SheetHeader
+	const Title = desktop ? DialogTitle : mobile ? DrawerTitle : SheetTitle
+	const Description = desktop
+		? DialogDescription
+		: mobile
+			? DrawerDescription
+			: SheetDescription
 	const columns = `${columnCount} ${columnForms[russianPlural.select(columnCount)] ?? 'колонок'}`
 	const tasks = formatBoardTaskCount(taskCount)
 	return (
 		<>
-			<Header className='shrink-0 px-4 pt-7 pb-5 text-left sm:px-7'>
-				<Title className='pr-8 text-2xl leading-8'>Архивировать доску</Title>
+			<Header className='shrink-0 px-4 pt-7 pb-5 text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left sm:px-7'>
+				<Title className='pr-8 text-2xl leading-8 font-semibold'>
+					Архивировать доску
+				</Title>
 				<Description className='sr-only'>
 					Подтвердите архивацию доски «{boardName}». Данные не удаляются.
 				</Description>

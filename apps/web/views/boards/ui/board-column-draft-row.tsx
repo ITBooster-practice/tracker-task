@@ -14,7 +14,18 @@ import {
 	TooltipProvider,
 	TooltipTrigger,
 } from '@repo/ui'
-import { Check, GripVertical, Palette, Pencil, Trash2, X } from '@repo/ui/icons'
+import {
+	ArrowDown,
+	ArrowUp,
+	Check,
+	ChevronsDown,
+	ChevronsUp,
+	GripVertical,
+	Palette,
+	Pencil,
+	Trash2,
+	X,
+} from '@repo/ui/icons'
 
 import type { ColumnDraft } from '../model/board-editor'
 import { columnColors } from '../model/column-colors'
@@ -49,6 +60,11 @@ export function ColumnDraftRow({
 	selected,
 	disabled,
 	sortingDisabled = false,
+	mobile,
+	position,
+	columnCount,
+	moveDisabled,
+	onMove,
 	deleting = false,
 	canDelete,
 	onSelect,
@@ -60,6 +76,11 @@ export function ColumnDraftRow({
 	selected: boolean
 	disabled: boolean
 	sortingDisabled?: boolean
+	mobile: boolean
+	position: number
+	columnCount: number
+	moveDisabled: boolean
+	onMove: (position: number) => void
 	deleting?: boolean
 	canDelete: boolean
 	onSelect: () => void
@@ -76,6 +97,10 @@ export function ColumnDraftRow({
 	const title = column.title.trim() || 'Новая колонка'
 	const color = columnColors[column.color]
 	const invalidTitle = !column.title.trim()
+	const selectedControlClassName =
+		mobile && selected
+			? 'border max-md:border-board-column-control-border max-md:bg-board-column-control max-md:text-foreground max-md:hover:border-board-column-ring max-md:hover:bg-board-column-control max-md:hover:text-foreground max-md:focus-visible:border-board-column-ring max-md:focus-visible:ring-board-column-ring/50 max-md:disabled:opacity-40 max-md:dark:border-board-column-control-border max-md:dark:bg-board-column-control max-md:dark:hover:bg-board-column-control'
+			: undefined
 	const deleteReason = column.isSystem
 		? 'Системная колонка используется статусами задач'
 		: !canDelete
@@ -147,16 +172,21 @@ export function ColumnDraftRow({
 				'relative min-w-0 motion-reduce:transition-none',
 				isNew
 					? 'flex flex-col gap-3 bg-primary/5 p-4'
-					: 'flex min-h-16 flex-wrap items-center gap-2 px-3 py-2.5',
-				selected && 'ring-1 ring-primary ring-inset',
-				selected && !isNew && 'bg-primary/10',
+					: mobile
+						? 'flex flex-col gap-3 bg-card p-3'
+						: 'flex min-h-16 flex-wrap items-center gap-2 px-3 py-2.5',
+				selected &&
+					(mobile
+						? 'bg-board-column-selected ring-2 ring-board-column-ring ring-inset'
+						: 'ring-1 ring-primary ring-inset'),
+				selected && !isNew && !mobile && 'bg-primary/10',
 				isDragging && 'z-10 opacity-40',
 			)}
 		>
 			{isNew ? (
 				<>
 					<div className='flex min-w-0 items-center gap-2'>
-						{grip}
+						{!mobile && grip}
 						<p className='min-w-0 text-sm leading-5 font-semibold'>Новая колонка</p>
 						<div className='ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2'>
 							{taskCount > 0 && (
@@ -192,6 +222,7 @@ export function ColumnDraftRow({
 							</Label>
 							<ColumnColorPicker
 								id={`${fieldId}-color`}
+								className={selectedControlClassName}
 								column={column}
 								disabled={disabled}
 								onChange={(color) => onChange({ color })}
@@ -201,6 +232,7 @@ export function ColumnDraftRow({
 							type='button'
 							variant='outline'
 							size='icon-lg'
+							className={selectedControlClassName}
 							disabled={disabled || !canDelete}
 							onClick={onDelete}
 							aria-label={`Отменить добавление колонки «${title}»`}
@@ -208,73 +240,86 @@ export function ColumnDraftRow({
 							<X aria-hidden />
 						</Button>
 					</div>
-					<p className='text-xs leading-4 text-muted-foreground'>{newColumnHint}</p>
+					<p className='text-xs leading-4 text-muted-foreground'>
+						{mobile
+							? 'Измените порядок кнопками ниже. Колонка добавится после сохранения настроек.'
+							: newColumnHint}
+					</p>
 				</>
 			) : (
 				<>
-					{grip}
-					<TooltipProvider>
-						<Tooltip>
-							<TooltipTrigger asChild>
-								<span
-									role='img'
-									aria-label={`Цвет колонки: ${color.label}`}
-									tabIndex={0}
-									className={cn(
-										'size-2 shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring',
-										color.className,
+					{!mobile && grip}
+					<div className={mobile ? 'flex min-w-0 items-center gap-2' : 'contents'}>
+						<TooltipProvider>
+							<Tooltip>
+								<TooltipTrigger asChild>
+									<span
+										role='img'
+										aria-label={`Цвет колонки: ${color.label}`}
+										tabIndex={0}
+										className={cn(
+											'size-2 shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring',
+											color.className,
+										)}
+									/>
+								</TooltipTrigger>
+								<TooltipContent side='top' sideOffset={8}>
+									{color.label}
+								</TooltipContent>
+							</Tooltip>
+						</TooltipProvider>
+						<div className='min-w-0 flex-1 basis-24'>
+							{editing ? (
+								<div className='space-y-1'>
+									<Input
+										ref={input}
+										aria-label='Название колонки'
+										data-board-column-rename
+										aria-invalid={invalidTitle || undefined}
+										aria-describedby={invalidTitle ? errorId : undefined}
+										value={column.title}
+										maxLength={100}
+										disabled={disabled}
+										placeholder='Название колонки'
+										onChange={(event) => onChange({ title: event.target.value })}
+										onBlur={(event) => finishRenaming(event.currentTarget.value)}
+										onKeyDown={(event) => {
+											if (event.key === 'Enter') {
+												event.preventDefault()
+												finishRenaming(event.currentTarget.value)
+											}
+											if (event.key === 'Escape') {
+												event.preventDefault()
+												event.stopPropagation()
+												onChange({ title: originalTitle.current })
+												setEditing(false)
+											}
+										}}
+									/>
+									{invalidTitle && (
+										<p id={errorId} className='text-xs leading-4 text-destructive'>
+											Укажите название колонки.
+										</p>
 									)}
-								/>
-							</TooltipTrigger>
-							<TooltipContent side='top' sideOffset={8}>
-								{color.label}
-							</TooltipContent>
-						</Tooltip>
-					</TooltipProvider>
-					<div className='min-w-0 flex-1 basis-24'>
-						{editing ? (
-							<div className='space-y-1'>
-								<Input
-									ref={input}
-									aria-label='Название колонки'
-									data-board-column-rename
-									aria-invalid={invalidTitle || undefined}
-									aria-describedby={invalidTitle ? errorId : undefined}
-									value={column.title}
-									maxLength={100}
-									disabled={disabled}
-									placeholder='Название колонки'
-									onChange={(event) => onChange({ title: event.target.value })}
-									onBlur={(event) => finishRenaming(event.currentTarget.value)}
-									onKeyDown={(event) => {
-										if (event.key === 'Enter') {
-											event.preventDefault()
-											finishRenaming(event.currentTarget.value)
-										}
-										if (event.key === 'Escape') {
-											event.preventDefault()
-											event.stopPropagation()
-											onChange({ title: originalTitle.current })
-											setEditing(false)
-										}
-									}}
-								/>
-								{invalidTitle && (
-									<p id={errorId} className='text-xs leading-4 text-destructive'>
-										Укажите название колонки.
-									</p>
-								)}
-							</div>
-						) : (
-							<p className='truncate text-sm leading-5 font-normal' title={column.title}>
-								{column.title}
-							</p>
-						)}
+								</div>
+							) : (
+								<p
+									className='truncate text-sm leading-5 font-normal max-md:text-lg max-md:leading-6 max-md:font-semibold'
+									title={column.title}
+								>
+									{column.title}
+								</p>
+							)}
+						</div>
+						<ColumnTaskCount current={column.taskCount} total={taskCount} />
 					</div>
-					<ColumnTaskCount current={column.taskCount} total={taskCount} />
-					<div className='ml-auto flex items-center gap-1'>
+					<div className='ml-auto flex items-center gap-1 max-md:ml-0 max-md:w-full max-md:gap-2'>
 						<ColumnColorPicker
 							column={column}
+							className={cn(
+								'max-md:min-w-0 max-md:flex-1 max-md:px-2.5 max-md:font-normal max-md:text-muted-foreground max-md:[&_svg]:size-5',
+								selectedControlClassName,
+							)}
 							disabled={disabled}
 							onChange={(color) => onChange({ color })}
 						/>
@@ -282,6 +327,10 @@ export function ColumnDraftRow({
 							type='button'
 							variant='ghost'
 							size='icon'
+							className={cn(
+								'max-md:w-auto max-md:min-w-0 max-md:flex-1 max-md:gap-2 max-md:px-2.5 max-md:font-normal max-md:text-muted-foreground max-md:[&_svg]:size-5',
+								selectedControlClassName,
+							)}
 							disabled={disabled}
 							onPointerDown={(event) => {
 								if (editing) event.preventDefault()
@@ -300,6 +349,7 @@ export function ColumnDraftRow({
 							}
 						>
 							{editing ? <Check aria-hidden /> : <Pencil aria-hidden />}
+							{mobile && <span>{editing ? 'Готово' : 'Название'}</span>}
 						</Button>
 						<TooltipProvider>
 							<Tooltip>
@@ -317,7 +367,11 @@ export function ColumnDraftRow({
 											onClick={onDelete}
 											aria-label={`Удалить колонку «${title}»`}
 											className={cn(
-												'border border-transparent text-destructive hover:bg-destructive/10 hover:text-destructive',
+												selectedControlClassName,
+												'border border-transparent text-destructive hover:bg-destructive/10 hover:text-destructive max-md:[&_svg]:size-5',
+												mobile &&
+													selected &&
+													'max-md:text-destructive max-md:hover:text-destructive',
 												deleting &&
 													'border-destructive bg-destructive/10 text-destructive',
 											)}
@@ -333,6 +387,40 @@ export function ColumnDraftRow({
 						</TooltipProvider>
 					</div>
 				</>
+			)}
+			{mobile && (
+				<div
+					className='grid grid-cols-2 gap-2 border-t border-border pt-3'
+					role='group'
+					aria-label={`Порядок колонки «${title}»`}
+				>
+					{[
+						{ label: 'Выше', Icon: ArrowUp, target: position - 1 },
+						{ label: 'Ниже', Icon: ArrowDown, target: position + 1 },
+						{ label: 'В начало', Icon: ChevronsUp, target: 0 },
+						{ label: 'В конец', Icon: ChevronsDown, target: columnCount - 1 },
+					].map(({ label, Icon, target }) => (
+						<Button
+							key={label}
+							type='button'
+							variant='outline'
+							className={cn('min-w-0 gap-2 px-2.5 font-normal', selectedControlClassName)}
+							disabled={
+								moveDisabled || target < 0 || target >= columnCount || target === position
+							}
+							onClick={() => onMove(target)}
+						>
+							<Icon
+								aria-hidden
+								className={cn(
+									'size-5 text-muted-foreground',
+									selected && 'text-foreground',
+								)}
+							/>
+							{label}
+						</Button>
+					))}
+				</div>
 			)}
 		</div>
 	)
