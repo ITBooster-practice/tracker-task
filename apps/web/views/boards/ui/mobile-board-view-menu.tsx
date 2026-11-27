@@ -14,7 +14,7 @@ import {
 	DrawerTitle,
 	DrawerTrigger,
 } from '@repo/ui'
-import { Plus, Settings2, X } from '@repo/ui/icons'
+import { Settings2, X } from '@repo/ui/icons'
 
 import type { BoardGrouping } from '../model/board-swimlanes'
 
@@ -23,7 +23,6 @@ interface MobileBoardViewMenuProps {
 	onGroupingChange: (mode: BoardGrouping) => void
 	canManage: boolean
 	onConfigureBoard: () => void
-	onAddColumn: () => void
 	disabled?: boolean
 }
 
@@ -32,7 +31,6 @@ export function MobileBoardViewMenu({
 	onGroupingChange,
 	canManage,
 	onConfigureBoard,
-	onAddColumn,
 	disabled,
 }: MobileBoardViewMenuProps) {
 	const [open, setOpen] = useState(false)
@@ -117,15 +115,6 @@ export function MobileBoardViewMenu({
 							>
 								<Settings2 aria-hidden />
 								Настроить доску
-							</Button>
-							<Button
-								type='button'
-								variant='outline'
-								className='justify-start'
-								onClick={() => choose(onAddColumn, true)}
-							>
-								<Plus aria-hidden />
-								Добавить колонку
 							</Button>
 						</div>
 					)}

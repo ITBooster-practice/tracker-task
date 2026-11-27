@@ -16,7 +16,7 @@ import {
 	DrawerTitle,
 	Input,
 } from '@repo/ui'
-import { Search, SlidersHorizontal, X } from '@repo/ui/icons'
+import { Clock3, Search, SlidersHorizontal, User, UserRoundX, X } from '@repo/ui/icons'
 
 import {
 	BOARD_FILTER_ALL,
@@ -27,6 +27,7 @@ import {
 	BOARD_UNASSIGNED,
 	emptyProjectBoardFilters,
 	filterProjectBoardColumns,
+	hasProjectBoardFilters,
 	matchesProjectBoardFilters,
 	type BoardPriorityFilter,
 	type ProjectBoardFilters,
@@ -73,6 +74,10 @@ export function MobileBoardToolbar({
 	const [open, setOpen] = useState(false)
 	const [draft, setDraft] = useState(filters)
 	const filterButton = useRef<HTMLButtonElement>(null)
+	const onlyMine = Boolean(currentUserId && filters.assignee === currentUserId)
+	const unassigned = filters.assignee === BOARD_UNASSIGNED
+	const activeQuickFilterClass =
+		'border-primary bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary dark:border-primary dark:bg-primary/10 dark:hover:bg-primary/15'
 	const previewFilters = { ...draft, query: filters.query }
 	const previewColumns = filterProjectBoardColumns(columns, previewFilters, now)
 	const previewPending = pendingTasks.filter((task) =>
@@ -160,6 +165,64 @@ export function MobileBoardToolbar({
 					Фильтры{chips.length > 0 ? ` · ${chips.length}` : ''}
 				</Button>
 			</div>
+			<div role='group' aria-label='Быстрые фильтры' className='space-y-2'>
+				<div className='grid grid-cols-2 gap-2'>
+					<Button
+						type='button'
+						variant='secondary'
+						disabled={!currentUserId}
+						aria-pressed={onlyMine}
+						onClick={() => {
+							if (currentUserId)
+								onChange({ assignee: onlyMine ? BOARD_FILTER_ALL : currentUserId })
+						}}
+						className={cn(
+							'min-w-0 border border-border px-3',
+							onlyMine && activeQuickFilterClass,
+						)}
+					>
+						<User
+							aria-hidden
+							className={onlyMine ? undefined : 'text-muted-foreground'}
+						/>
+						<span className='truncate'>Только мои</span>
+					</Button>
+					<Button
+						type='button'
+						variant='secondary'
+						aria-pressed={unassigned}
+						onClick={() =>
+							onChange({ assignee: unassigned ? BOARD_FILTER_ALL : BOARD_UNASSIGNED })
+						}
+						className={cn(
+							'min-w-0 border border-border px-3',
+							unassigned && activeQuickFilterClass,
+						)}
+					>
+						<UserRoundX
+							aria-hidden
+							className={unassigned ? undefined : 'text-muted-foreground'}
+						/>
+						<span className='truncate'>Без исполнителя</span>
+					</Button>
+				</div>
+				<Button
+					type='button'
+					variant='secondary'
+					aria-pressed={Boolean(filters.overdue)}
+					onClick={() => onChange({ overdue: !filters.overdue })}
+					className={cn(
+						'w-full border border-border px-3',
+						filters.overdue && activeQuickFilterClass,
+					)}
+				>
+					<Clock3
+						aria-hidden
+						className={filters.overdue ? undefined : 'text-muted-foreground'}
+					/>
+					Просроченные
+				</Button>
+			</div>
 			{chips.length > 0 && (
 				<div
 					aria-label='Активные фильтры'
@@ -207,23 +270,25 @@ export function MobileBoardToolbar({
 				>
 					<DrawerHeader className='shrink-0 border-b border-border p-4 text-left'>
 						<div className='flex min-w-0 items-center gap-2'>
-							<DrawerTitle className='min-w-0 flex-1 text-[22px] leading-7 font-semibold'>
+							<DrawerTitle className='min-w-0 flex-1 text-left text-[22px] leading-7 font-semibold'>
 								Фильтры
 							</DrawerTitle>
-							<Button
-								type='button'
-								variant='ghost'
-								className='px-2'
-								onClick={() =>
-									setDraft({
-										...emptyProjectBoardFilters,
-										query: filters.query,
-										overdue: false,
-									})
-								}
-							>
-								Сбросить
-							</Button>
+							{hasProjectBoardFilters({ ...draft, query: '' }) && (
+								<Button
+									type='button'
+									variant='ghost'
+									className='px-2'
+									onClick={() =>
+										setDraft({
+											...emptyProjectBoardFilters,
+											query: filters.query,
+											overdue: false,
+										})
+									}
+								>
+									Сбросить
+								</Button>
+							)}
 							<DrawerClose asChild>
 								<Button
 									type='button'

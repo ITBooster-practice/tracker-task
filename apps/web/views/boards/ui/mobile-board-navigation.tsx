@@ -35,6 +35,7 @@ interface MobileBoardNavigationProps {
 	selectedColumnId: string | undefined
 	onSelect: (id: string) => void
 	onCreateTask?: () => void
+	onAddColumn?: () => void
 	disabled?: boolean
 }
 
@@ -58,6 +59,7 @@ export function MobileBoardNavigation({
 	selectedColumnId,
 	onSelect,
 	onCreateTask,
+	onAddColumn,
 	disabled,
 }: MobileBoardNavigationProps) {
 	const [moreOpen, setMoreOpen] = useState(false)
@@ -69,17 +71,32 @@ export function MobileBoardNavigation({
 		pendingTasks.filter((task) => task.boardColumnId === column.id).length
 	return (
 		<div className='shrink-0 bg-background'>
-			{onCreateTask && (
-				<div className='px-4 pt-2.5 pb-3'>
-					<Button
-						type='button'
-						onClick={onCreateTask}
-						disabled={disabled || !selectedColumnId}
-						className='w-full'
-					>
-						<Plus aria-hidden />
-						Задача
-					</Button>
+			{(onCreateTask || onAddColumn) && (
+				<div className='flex gap-2 px-4 pt-2.5 pb-3'>
+					{onCreateTask && (
+						<Button
+							type='button'
+							onClick={onCreateTask}
+							disabled={disabled || !selectedColumnId}
+							className='min-w-0 flex-1'
+						>
+							<Plus aria-hidden />
+							Задача
+						</Button>
+					)}
+					{onAddColumn && (
+						<Button
+							type='button'
+							variant='outline'
+							onClick={onAddColumn}
+							disabled={disabled}
+							aria-label='Добавить колонку'
+							className='min-w-0 flex-1'
+						>
+							<Plus aria-hidden />
+							Колонка
+						</Button>
+					)}
 				</div>
 			)}
 			<nav
