@@ -1,8 +1,16 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 
-import { Button } from '@repo/ui'
+import {
+	Button,
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuTrigger,
+} from '@repo/ui'
+import { Ellipsis, Settings2, X } from '@repo/ui/icons'
 
 import { taskInLane, type BoardGrouping, type BoardLane } from '../model/board-swimlanes'
 import { formatBoardTaskCount } from '../model/task-count'
@@ -17,6 +25,8 @@ interface MobileBoardColumnProps {
 	lanes: BoardLane[]
 	onOpenTask: (id: string) => void
 	onCreateTask?: () => void
+	onConfigure?: () => void
+	totalTasks?: number
 	onClearFilters?: () => void
 	hasFilters?: boolean
 	disabled?: boolean
@@ -29,14 +39,20 @@ export function MobileBoardColumn({
 	lanes,
 	onOpenTask,
 	onCreateTask,
+	onConfigure,
+	totalTasks = column.tasks.length,
 	onClearFilters,
 	hasFilters,
 	disabled = false,
 }: MobileBoardColumnProps) {
 	const id = useId()
 	const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
+	const [menuOpen, setMenuOpen] = useState(false)
+	const openingEditor = useRef(false)
 	const pending = pendingTasks.filter((task) => task.boardColumnId === column.id)
 	const count = column.tasks.length + pending.length
+	const totalCount = totalTasks + pending.length
+	const context = `${column.title} · ${count === totalCount ? formatBoardTaskCount(count) : `${count} из ${formatBoardTaskCount(totalCount, 'genitive')}`}`
 	const cards = (tasks: BoardTask[], pendingCards: PendingBoardTask[]) => (
 		<>
 			{tasks.map((task) => (
@@ -61,7 +77,7 @@ export function MobileBoardColumn({
 			aria-labelledby={`${id}-column`}
 			className='min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-5'
 		>
-			<div className='mb-3 flex min-w-0 items-start justify-between gap-3'>
+			<div className='mb-3 flex min-w-0 items-center justify-between gap-3'>
 				<h2
 					id={`${id}-column`}
 					className='min-w-0 text-sm font-semibold leading-5 break-words'
@@ -75,6 +91,60 @@ export function MobileBoardColumn({
 				>
 					{formatBoardTaskCount(count)}
 				</span>
+				{onConfigure && (
+					<DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+						<DropdownMenuTrigger asChild>
+							<Button
+								id={`board-column-menu-${column.id}`}
+								type='button'
+								variant='ghost'
+								size='icon'
+								disabled={disabled}
+								aria-label={`Меню колонки «${column.title}»`}
+								className='rounded-lg border border-transparent data-[state=open]:border-primary data-[state=open]:bg-primary/10 data-[state=open]:text-primary'
+							>
+								<Ellipsis aria-hidden className='size-[18px]' />
+							</Button>
+						</DropdownMenuTrigger>
+						<DropdownMenuContent
+							align='end'
+							sideOffset={8}
+							collisionPadding={16}
+							className='w-[calc(100vw-2rem)] space-y-2 rounded-[var(--radius-control)] p-4'
+							onCloseAutoFocus={(event) => {
+								if (openingEditor.current) {
+									event.preventDefault()
+									openingEditor.current = false
+									onConfigure()
+								}
+							}}
+						>
+							<div className='flex items-center gap-3'>
+								<DropdownMenuLabel className='min-w-0 flex-1 p-0 text-base leading-6 font-semibold text-muted-foreground'>
+									{context}
+								</DropdownMenuLabel>
+								<Button
+									type='button'
+									variant='ghost'
+									size='icon'
+									aria-label='Закрыть меню колонки'
+									onClick={() => setMenuOpen(false)}
+								>
+									<X aria-hidden className='size-6 text-muted-foreground' />
+								</Button>
+							</div>
+							<DropdownMenuItem
+								className='min-h-11 gap-2.5 px-3 py-2 text-base leading-6'
+								onSelect={() => {
+									openingEditor.current = true
+								}}
+							>
+								<Settings2 aria-hidden className='size-5' />
+								Настроить колонку
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</DropdownMenu>
+				)}
 			</div>
 			{count > 0 ? (
 				grouping === 'none' ? (

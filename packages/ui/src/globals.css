@@ -112,6 +112,8 @@ html {
 	--color-choice-accent: var(--choice-accent);
 	--color-surface-1: var(--surface-1);
 	--color-surface-2: var(--surface-2);
+	--color-menu-selection: var(--menu-selection);
+	--color-menu-selection-indicator: var(--menu-selection-indicator);
 	--color-board-column-selected: var(--board-column-selected);
 	--color-board-column-ring: var(--board-column-ring);
 	--color-board-column-control: var(--board-column-control);
@@ -176,6 +178,8 @@ html {
 	--choice-accent: oklch(0.51 0.2 300);
 	--surface-1: oklch(0.928 0.007 247.84);
 	--surface-2: oklch(0.878 0.012 255.4);
+	--menu-selection: oklch(0.926186 0.010909 256.697057);
+	--menu-selection-indicator: oklch(0.540391 0.164144 258.869744);
 	--chart-1: oklch(0.646 0.222 41.116);
 	--chart-2: oklch(0.6 0.118 184.704);
 	--chart-3: oklch(0.398 0.07 227.392);
@@ -238,6 +242,8 @@ html {
 	--choice-accent: oklch(0.75 0.17 300);
 	--surface-1: oklch(0.226 0.022 263.975);
 	--surface-2: oklch(0.279 0.03 256.848);
+	--menu-selection: oklch(0.375464 0.03906 257.286601);
+	--menu-selection-indicator: oklch(0.751082 0.129052 257.091906);
 	--chart-1: oklch(0.488 0.243 264.376);
 	--chart-2: oklch(0.696 0.17 162.48);
 	--chart-3: oklch(0.769 0.188 70.08);

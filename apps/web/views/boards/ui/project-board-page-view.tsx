@@ -399,11 +399,17 @@ function ProjectBoardContent({
 			{mobile && selectedColumn && (
 				<MobileBoardColumn
 					column={selectedColumn}
+					totalTasks={
+						columns.find((column) => column.id === selectedColumn.id)?.tasks.length
+					}
 					pendingTasks={visiblePendingTasks}
 					grouping={grouping}
 					lanes={lanes}
 					onOpenTask={taskDialog.open}
 					onCreateTask={() => openCreateForm(selectedColumn.id)}
+					onConfigure={
+						canManage ? () => setEditor({ columnId: selectedColumn.id }) : undefined
+					}
 					onClearFilters={clearFilters}
 					hasFilters={hasProjectBoardFilters(effectiveFilters)}
 					disabled={isMutating || moveTask.isPending}

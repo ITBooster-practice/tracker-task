@@ -331,6 +331,94 @@ describe('ProjectBoardPageView', () => {
 			),
 		)
 	})
+	it.each([390, 767])(
+		'при ширине %s открывает настройки выбранной колонки из её меню',
+		async (width) => {
+			vi.stubGlobal('CSS', { ...globalThis.CSS, escape: (value: string) => value })
+			vi.stubGlobal('matchMedia', (query: string) => ({
+				matches: query === '(max-width: 767px)' && width < 768,
+				addEventListener() {},
+				removeEventListener() {},
+			}))
+			tasksServiceMock.getBoard.mockResolvedValue(movableView())
+			render(<ProjectBoardPageView teamId='team-1' projectId='project-1' />, {
+				wrapper: Wrapper,
+			})
+			await screen.findByRole('button', { name: 'Меню колонки «Работа из API»' })
+			fireEvent.click(screen.getByRole('button', { name: 'Готово: 0 задач' }))
+			const trigger = screen.getByRole('button', { name: 'Меню колонки «Готово»' })
+			fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+			fireEvent.click(await screen.findByRole('menuitem', { name: 'Настроить колонку' }))
+			const editor = await screen.findByRole('dialog', { name: 'Настроить доску' })
+			expect(editor.getAttribute('data-slot')).toBe('drawer-content')
+			expect(
+				within(editor).getByText(
+					'Открыто из меню «Готово». Выбранная колонка выделена синим.',
+				),
+			).toBeDefined()
+			expect(screen.queryByRole('menu')).toBeNull()
+			fireEvent.click(within(editor).getByRole('button', { name: 'Отмена' }))
+			const exit = new Event('animationend', { bubbles: true })
+			Object.defineProperty(exit, 'animationName', {
+				value: window.getComputedStyle(editor).animationName,
+			})
+			fireEvent(editor, exit)
+			await waitFor(() => expect(document.activeElement).toBe(trigger))
+		},
+	)
+	it('мобильное меню вида применяет группировку и закрывается также при повторном выборе', async () => {
+		vi.stubGlobal('matchMedia', (query: string) => ({
+			matches: query === '(max-width: 767px)',
+			addEventListener() {},
+			removeEventListener() {},
+		}))
+		render(<ProjectBoardPageView teamId='team-1' projectId='project-1' />, {
+			wrapper: Wrapper,
+		})
+		await screen.findByRole('button', { name: 'Задача из API' })
+		const trigger = screen.getByRole('button', { name: 'Вид' })
+		fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+		fireEvent.click(await screen.findByRole('menuitemradio', { name: 'По приоритету' }))
+		await waitFor(() =>
+			expect(new URLSearchParams(window.location.search).get('groupBy')).toBe('priority'),
+		)
+		await waitFor(() =>
+			expect(screen.queryByRole('menu', { name: 'Вид доски' })).toBeNull(),
+		)
+		fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+		const selected = await screen.findByRole('menuitemradio', { name: 'По приоритету' })
+		expect(selected.getAttribute('aria-checked')).toBe('true')
+		fireEvent.click(selected)
+		await waitFor(() =>
+			expect(screen.queryByRole('menu', { name: 'Вид доски' })).toBeNull(),
+		)
+		expect(tasksServiceMock.move).not.toHaveBeenCalled()
+		expect(tasksServiceMock.update).not.toHaveBeenCalled()
+	})
+	it('из мобильного меню вида открывает настройки доски и возвращает фокус кнопке Вид', async () => {
+		vi.stubGlobal('CSS', { ...globalThis.CSS, escape: (value: string) => value })
+		vi.stubGlobal('matchMedia', (query: string) => ({
+			matches: query === '(max-width: 767px)',
+			addEventListener() {},
+			removeEventListener() {},
+		}))
+		render(<ProjectBoardPageView teamId='team-1' projectId='project-1' />, {
+			wrapper: Wrapper,
+		})
+		await screen.findByRole('button', { name: 'Задача из API' })
+		const trigger = screen.getByRole('button', { name: 'Вид' })
+		fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+		fireEvent.click(await screen.findByRole('menuitem', { name: 'Настроить доску' }))
+		const editor = await screen.findByRole('dialog', { name: 'Настроить доску' })
+		expect(editor.getAttribute('data-slot')).toBe('drawer-content')
+		fireEvent.click(within(editor).getByRole('button', { name: 'Отмена' }))
+		const exit = new Event('animationend', { bubbles: true })
+		Object.defineProperty(exit, 'animationName', {
+			value: window.getComputedStyle(editor).animationName,
+		})
+		fireEvent(editor, exit)
+		await waitFor(() => expect(document.activeElement).toBe(trigger))
+	})
 	it('мобильные фильтры сохраняют условия только после применения', async () => {
 		vi.stubGlobal('CSS', { ...globalThis.CSS, escape: (value: string) => value })
 		vi.stubGlobal('matchMedia', () => ({
