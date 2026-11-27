@@ -21,6 +21,9 @@ interface TaskChoiceStyle {
 	tone: ChoiceTone
 }
 
+export const mobileTaskChoiceClassName =
+	'min-w-0 rounded-lg px-2.5 data-[state=checked]:border-primary data-[state=checked]:bg-primary/10 data-[state=checked]:font-medium data-[state=checked]:text-primary data-[state=checked]:ring-0 data-[state=checked]:focus-visible:ring-[3px] dark:data-[state=checked]:border-primary dark:data-[state=checked]:bg-primary/10 [&>span:nth-child(2)]:flex-1 [&>span>svg]:size-5 [&_[data-slot=choice-group-indicator]]:size-4 [&_[data-slot=choice-group-indicator]]:text-primary'
+
 export const taskChoiceToneClasses: Record<ChoiceTone, string> = {
 	primary: 'text-primary',
 	danger: 'text-destructive',

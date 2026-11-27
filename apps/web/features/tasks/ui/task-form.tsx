@@ -7,6 +7,7 @@ import {
 	Button,
 	ChoiceGroup,
 	ChoiceGroupItem,
+	cn,
 	DateTimePicker,
 	Input,
 	Label,
@@ -23,6 +24,7 @@ import {
 } from '../model/form'
 import { TaskAssigneeChoices } from './task-assignee-choices'
 import {
+	mobileTaskChoiceClassName,
 	taskPriorityChoices,
 	taskStatusChoices,
 	taskTypeChoices,
@@ -30,6 +32,7 @@ import {
 import { TaskLabelPicker } from './task-label-picker'
 
 interface TaskFormProps {
+	mobile?: boolean
 	form: UseFormReturn<TaskFormValues>
 	teamId: string
 	projectId: string
@@ -50,6 +53,7 @@ interface TaskFormProps {
 }
 
 export function TaskForm({
+	mobile = false,
 	form,
 	teamId,
 	projectId,
@@ -74,6 +78,10 @@ export function TaskForm({
 		formState: { errors, isValid, isSubmitting, isDirty },
 	} = form
 	const busy = pending || isSubmitting
+	const mobileChoices = mobile
+		? 'grid grid-cols-2 [&>button:last-child:nth-child(odd)]:col-span-2'
+		: undefined
+	const mobileChoice = mobile ? mobileTaskChoiceClassName : undefined
 	const columnId = useWatch({ control, name: 'boardColumnId' })
 	const invalidColumn = Boolean(
 		columns && !columns.some((column) => column.id === columnId),
@@ -84,9 +92,13 @@ export function TaskForm({
 			className='grid min-h-0 grid-rows-[minmax(0,1fr)_auto] overflow-hidden text-base leading-6 font-normal'
 		>
 			<fieldset
+				data-vaul-no-drag={mobile || undefined}
 				disabled={busy}
 				aria-busy={busy}
-				className='min-h-0 space-y-5 overflow-y-auto px-6 pb-6 sm:px-8'
+				className={cn(
+					'min-h-0 space-y-5 overflow-y-auto pb-6',
+					mobile ? 'min-w-0 px-4' : 'px-6 sm:px-8',
+				)}
 			>
 				<div className='space-y-2'>
 					<Label htmlFor='task-title' required className='text-sm leading-5'>
@@ -119,7 +131,10 @@ export function TaskForm({
 						rows={3}
 						maxLength={5000}
 						placeholder='Добавьте детали, ссылки и критерии готовности'
-						className='min-h-18 bg-card text-base leading-6 md:text-base'
+						className={cn(
+							'min-h-18 bg-card text-base leading-6 md:text-base',
+							mobile && 'min-h-24',
+						)}
 						aria-invalid={Boolean(errors.description)}
 						aria-describedby={errors.description ? 'task-description-error' : undefined}
 						{...register('description', {
@@ -141,6 +156,7 @@ export function TaskForm({
 					name='labels'
 					render={({ field }) => (
 						<TaskLabelPicker
+							mobile={mobile}
 							teamId={teamId}
 							projectId={projectId}
 							value={field.value}
@@ -158,10 +174,25 @@ export function TaskForm({
 						name='type'
 						render={({ field }) => (
 							<div className='space-y-2'>
-								<Label id='task-type-label' className='text-sm leading-5'>
+								<Label
+									id='task-type-label'
+									className={cn(
+										'text-sm leading-5',
+										mobile && 'flex justify-between text-base leading-6 font-semibold',
+									)}
+								>
 									Тип задачи
+									{mobile && (
+										<span
+											aria-hidden
+											className='text-xs leading-4 font-normal text-muted-foreground'
+										>
+											{TASK_TYPE_OPTIONS.length} вариантов
+										</span>
+									)}
 								</Label>
 								<ChoiceGroup
+									className={mobileChoices}
 									aria-labelledby='task-type-label'
 									name='type'
 									value={field.value}
@@ -173,6 +204,8 @@ export function TaskForm({
 										const { Icon, tone } = taskTypeChoices[option.value]
 										return (
 											<ChoiceGroupItem
+												className={mobileChoice}
+												reserveIndicatorSpace={!mobile}
 												key={option.value}
 												value={option.value}
 												tone={tone}
@@ -192,10 +225,25 @@ export function TaskForm({
 						name='priority'
 						render={({ field }) => (
 							<div className='space-y-2'>
-								<Label id='task-priority-label' className='text-sm leading-5'>
+								<Label
+									id='task-priority-label'
+									className={cn(
+										'text-sm leading-5',
+										mobile && 'flex justify-between text-base leading-6 font-semibold',
+									)}
+								>
 									Приоритет
+									{mobile && (
+										<span
+											aria-hidden
+											className='text-xs leading-4 font-normal text-muted-foreground'
+										>
+											{TASK_PRIORITY_OPTIONS.length} варианта
+										</span>
+									)}
 								</Label>
 								<ChoiceGroup
+									className={mobileChoices}
 									aria-labelledby='task-priority-label'
 									name='priority'
 									value={field.value}
@@ -207,6 +255,8 @@ export function TaskForm({
 										const { Icon, tone } = taskPriorityChoices[option.value]
 										return (
 											<ChoiceGroupItem
+												className={mobileChoice}
+												reserveIndicatorSpace={!mobile}
 												key={option.value}
 												value={option.value}
 												tone={tone}
@@ -226,10 +276,25 @@ export function TaskForm({
 						name={columns ? 'boardColumnId' : 'status'}
 						render={({ field }) => (
 							<div className='space-y-2'>
-								<Label id='task-status-label' className='text-sm leading-5'>
+								<Label
+									id='task-status-label'
+									className={cn(
+										'text-sm leading-5',
+										mobile && 'flex justify-between text-base leading-6 font-semibold',
+									)}
+								>
 									{columns ? 'Колонка' : 'Статус'}
+									{mobile && (
+										<span
+											aria-hidden
+											className='text-xs leading-4 font-normal text-muted-foreground'
+										>
+											{columns?.length ?? TASK_STATUS_OPTIONS.length}
+										</span>
+									)}
 								</Label>
 								<ChoiceGroup
+									className={mobileChoices}
 									aria-labelledby='task-status-label'
 									name={columns ? 'boardColumnId' : 'status'}
 									disabled={Boolean(busy || columnsPending || columnsError)}
@@ -268,6 +333,8 @@ export function TaskForm({
 										}
 										return (
 											<ChoiceGroupItem
+												className={mobileChoice}
+												reserveIndicatorSpace={!mobile}
 												key={option.value}
 												value={option.value}
 												tone={tone}
@@ -308,6 +375,7 @@ export function TaskForm({
 						name='assigneeId'
 						render={({ field }) => (
 							<TaskAssigneeChoices
+								mobile={mobile}
 								value={field.value}
 								onChange={field.onChange}
 								onBlur={field.onBlur}
@@ -323,6 +391,7 @@ export function TaskForm({
 						render={({ field }) => (
 							<div className='space-y-2 [&_[data-slot=input]]:bg-card [&_[data-slot=input]]:text-base [&_[data-slot=input]]:leading-6 [&_[data-slot=label]]:text-sm [&_[data-slot=label]]:leading-5'>
 								<DateTimePicker
+									popoverContentClassName={mobile ? 'pointer-events-auto' : undefined}
 									id='task-dueDate'
 									label='Срок'
 									disabled={busy}
@@ -377,12 +446,26 @@ export function TaskForm({
 					</p>
 				)}
 			</fieldset>
-			<div className='flex flex-wrap justify-end gap-3 border-t border-border px-6 py-5 sm:px-8'>
-				<Button type='button' variant='outline' disabled={busy} onClick={onCancel}>
+			<div
+				className={cn(
+					'flex justify-end border-t border-border',
+					mobile
+						? 'gap-2.5 px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom))]'
+						: 'flex-wrap gap-3 px-6 py-5 sm:px-8',
+				)}
+			>
+				<Button
+					type='button'
+					variant='outline'
+					className={mobile ? 'w-25 rounded-lg px-3 font-normal' : undefined}
+					disabled={busy}
+					onClick={onCancel}
+				>
 					Отмена
 				</Button>
 				<Button
 					type='submit'
+					className={mobile ? 'min-w-0 flex-1 rounded-lg px-3 font-normal' : undefined}
 					disabled={
 						busy ||
 						!isValid ||

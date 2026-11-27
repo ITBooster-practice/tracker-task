@@ -70,7 +70,11 @@ function holdOverlayExit() {
 	vi.stubGlobal('CSS', { ...globalThis.CSS, escape: (value: string) => value })
 	vi.stubGlobal('getComputedStyle', (element: Element, pseudo?: string | null) => {
 		const styles = getStyles(element, pseudo)
-		if (element.matches('[data-slot="dialog-content"], [data-slot="sheet-content"]'))
+		if (
+			element.matches(
+				'[data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="drawer-content"]',
+			)
+		)
 			Object.defineProperty(styles, 'animationName', {
 				get: () =>
 					element.getAttribute('data-state') === 'closed' ? 'task-exit' : 'task-enter',
@@ -118,7 +122,7 @@ describe('task creation', () => {
 		vi.unstubAllGlobals()
 	})
 
-	it.each([375, 768, 1024, 1279, 1280, 1440])(
+	it.each([375, 767, 768, 1024, 1279, 1280, 1440])(
 		'chooses a single shell at %i px',
 		(viewport) => {
 			width = viewport
@@ -128,7 +132,10 @@ describe('task creation', () => {
 				viewport >= 1280,
 			)
 			expect(document.querySelector('[data-slot="sheet-content"]') !== null).toBe(
-				viewport < 1280,
+				viewport >= 768 && viewport < 1280,
+			)
+			expect(document.querySelector('[data-slot="drawer-content"]') !== null).toBe(
+				viewport < 768,
 			)
 		},
 	)
@@ -156,6 +163,13 @@ describe('task creation', () => {
 		expect(
 			screen.getByRole('radio', { name: 'Иван Иванов', checked: true }),
 		).toBeDefined()
+		resize(767)
+		expect(screen.getByRole('dialog').getAttribute('data-slot')).toBe('drawer-content')
+		expect(screen.getByLabelText('Название')).toHaveProperty('value', 'Первая задача')
+		expect(
+			screen.getByRole('radio', { name: 'Иван Иванов', checked: true }),
+		).toBeDefined()
+		expect(screen.getByRole('button', { name: 'Снять метку «Frontend»' })).toBeDefined()
 		resize(1440)
 		expect(screen.getByRole('button', { name: 'Снять метку «refactor»' })).toBeDefined()
 		expect(screen.getByRole('button', { name: 'Снять метку «Frontend»' })).toBeDefined()
@@ -179,6 +193,18 @@ describe('task creation', () => {
 		await waitFor(() =>
 			expect(replace).toHaveBeenCalledWith('/teams/team-1/projects/project-1/tasks'),
 		)
+	})
+	it('на мобильном создаёт метку кнопкой без отправки формы', async () => {
+		width = 390
+		render(<CreateTaskDialog />)
+		const add = screen.getByRole('button', { name: 'Создать метку' })
+		expect(add).toHaveProperty('disabled', true)
+		fireEvent.change(screen.getByLabelText('Метки'), { target: { value: 'Frontend' } })
+		fireEvent.click(add)
+		expect(screen.getByRole('button', { name: 'Снять метку «Frontend»' })).toBeDefined()
+		expect(create).not.toHaveBeenCalled()
+		fireEvent.click(screen.getByRole('button', { name: 'Снять метку «Frontend»' }))
+		expect(screen.queryByRole('button', { name: 'Снять метку «Frontend»' })).toBeNull()
 	})
 	it('keeps the draft on an API error and retries without duplicate requests', async () => {
 		let reject!: (reason: unknown) => void
@@ -211,6 +237,7 @@ describe('task creation', () => {
 		'uses the shared calendar and column mapping at %i px',
 		async (viewport) => {
 			width = viewport
+			holdOverlayExit()
 			create.mockResolvedValue({})
 			const onClose = vi.fn()
 			render(
@@ -245,6 +272,10 @@ describe('task creation', () => {
 				),
 			)
 			fireEvent.click(screen.getByRole('button', { name: 'Создать задачу' }))
+			await waitFor(() => expect(create).toHaveBeenCalledOnce())
+			const content = screen.getByRole('dialog')
+			await waitFor(() => expect(content.getAttribute('data-state')).toBe('closed'))
+			completeOverlayExit(content)
 			await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
 			expect(create).toHaveBeenCalledWith(
 				expect.objectContaining({

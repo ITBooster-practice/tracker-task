@@ -6,6 +6,7 @@ import {
 	Button,
 	ChoiceGroup,
 	ChoiceGroupItem,
+	cn,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
@@ -13,9 +14,12 @@ import {
 } from '@repo/ui'
 import { UserRound, UserRoundMinus } from '@repo/ui/icons'
 
+import { mobileTaskChoiceClassName } from './task-choice-options'
+
 const visibleLimit = 10
 
 interface TaskAssigneeChoicesProps {
+	mobile?: boolean
 	value: string | null | undefined
 	onChange: (value: string | null) => void
 	onBlur: () => void
@@ -25,6 +29,7 @@ interface TaskAssigneeChoicesProps {
 }
 
 export function TaskAssigneeChoices({
+	mobile = false,
 	value,
 	onChange,
 	onBlur,
@@ -48,8 +53,22 @@ export function TaskAssigneeChoices({
 	return (
 		<Collapsible open={showAll} onOpenChange={setExpanded} asChild>
 			<div className='space-y-2'>
-				<Label id='task-assignee-label' className='text-sm leading-5'>
+				<Label
+					id='task-assignee-label'
+					className={cn(
+						'text-sm leading-5',
+						mobile && 'flex justify-between text-base leading-6 font-semibold',
+					)}
+				>
 					Исполнитель
+					{mobile && (
+						<span
+							aria-hidden
+							className='text-xs leading-4 font-normal text-muted-foreground'
+						>
+							{choices.length}
+						</span>
+					)}
 				</Label>
 				<ChoiceGroup
 					id='task-assignee-options'
@@ -61,8 +80,15 @@ export function TaskAssigneeChoices({
 					onBlur={onBlur}
 					disabled={disabled}
 				>
-					<div className='flex min-w-0 flex-wrap gap-2'>
+					<div
+						className={cn(
+							'min-w-0 gap-2',
+							mobile ? 'grid grid-cols-2' : 'flex flex-wrap',
+						)}
+					>
 						<ChoiceGroupItem
+							className={mobile ? cn(mobileTaskChoiceClassName, 'col-span-2') : undefined}
+							reserveIndicatorSpace={!mobile}
 							value='__unassigned__'
 							tone='neutral'
 							icon={<UserRoundMinus />}
@@ -72,6 +98,8 @@ export function TaskAssigneeChoices({
 						</ChoiceGroupItem>
 						{visible.map((member) => (
 							<ChoiceGroupItem
+								className={mobile ? mobileTaskChoiceClassName : undefined}
+								reserveIndicatorSpace={!mobile}
 								key={member.userId}
 								value={member.userId}
 								icon={<UserRound />}
@@ -86,9 +114,16 @@ export function TaskAssigneeChoices({
 						aria-hidden={!showAll}
 						inert={!showAll}
 					>
-						<div className='flex min-w-0 flex-wrap gap-2 pt-2 pb-1'>
+						<div
+							className={cn(
+								'min-w-0 gap-2 pt-2 pb-1',
+								mobile ? 'grid grid-cols-2' : 'flex flex-wrap',
+							)}
+						>
 							{additional.map((member) => (
 								<ChoiceGroupItem
+									className={mobile ? mobileTaskChoiceClassName : undefined}
+									reserveIndicatorSpace={!mobile}
 									key={member.userId}
 									value={member.userId}
 									icon={<UserRound />}

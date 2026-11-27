@@ -2,10 +2,10 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 
 import { createTaskSchema, TaskStatusSchema } from '@repo/types'
-import { toast, useOverlayClose } from '@repo/ui'
+import { toast, useMediaQuery, useOverlayClose } from '@repo/ui'
 
 import { useCreateTask } from '@/shared/api/use-tasks'
 import { useTeamMemberOptions } from '@/shared/api/use-team-members'
@@ -41,6 +41,7 @@ export function TaskCreateDialog({
 	onPendingChange,
 	onClose,
 }: TaskCreateDialogProps) {
+	const mobile = !useMediaQuery('(min-width: 768px)')
 	const { open, close: closeOverlay, completeClose } = useOverlayClose(onClose)
 	const inFlight = useRef(false)
 	const [serverError, setServerError] = useState<string | null>(null)
@@ -59,6 +60,8 @@ export function TaskCreateDialog({
 		},
 	})
 	const creation = useCreateTask()
+	const selectedColumnId = useWatch({ control: form.control, name: 'boardColumnId' })
+	const selectedColumn = columns?.find((column) => column.id === selectedColumnId)
 	const members = useTeamMemberOptions(teamId, true)
 	useEffect(() => {
 		onPendingChange?.(creation.isPending)
@@ -94,19 +97,23 @@ export function TaskCreateDialog({
 	}
 	return (
 		<TaskDialog
+			mobileDrawer={mobile}
 			open={open}
 			onClosed={completeClose}
 			variant='form'
 			title='Создать задачу'
 			description={
 				boardName
-					? `Новая задача на доске «${boardName}».`
+					? mobile && selectedColumn
+						? `Новая задача в колонке «${selectedColumn.title}» доски «${boardName}».`
+						: `Новая задача на доске «${boardName}».`
 					: 'Заполните поля для создания новой задачи.'
 			}
 			pending={!open || creation.isPending || form.formState.isSubmitting}
 			onClose={close}
 		>
 			<TaskForm
+				mobile={mobile}
 				teamId={teamId}
 				projectId={projectId}
 				form={form}
