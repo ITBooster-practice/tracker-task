@@ -249,9 +249,12 @@ export function MobileBoardToolbar({
 					</Button>
 				</div>
 			)}
-			{resultText && (
+			{(resultText || (visibleCount === 0 && chips.length === 0)) && (
 				<p role='status' className='text-xs leading-4 text-muted-foreground'>
-					{resultText}
+					{resultText ??
+						(total === 0
+							? '0 задач на доске'
+							: `0 из ${formatBoardTaskCount(total, 'genitive')}`)}
 				</p>
 			)}
 			<Drawer
