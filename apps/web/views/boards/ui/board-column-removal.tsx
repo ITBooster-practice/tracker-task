@@ -50,13 +50,14 @@ export function ColumnRemovalConfirmation({
 						key={target.key}
 						value={target.key}
 						reserveIndicatorSpace={false}
+						className='max-md:min-w-0 max-md:shrink max-md:grow max-md:basis-[max(6rem,calc((100%-1rem)/3))] max-md:justify-center max-md:px-1 max-md:text-center'
 					>
 						{target.title || 'Новая колонка'}
 					</ChoiceGroupItem>
 				))}
 			</ChoiceGroup>
 			<Separator />
-			<div className='flex flex-wrap justify-end gap-3 md:justify-start xl:justify-end'>
+			<div className='flex flex-wrap justify-end gap-3 max-md:flex-col max-md:gap-2 md:justify-start xl:justify-end'>
 				<Button type='button' variant='outline' onClick={onCancel} disabled={disabled}>
 					Отменить удаление
 				</Button>
@@ -98,7 +99,7 @@ export function ColumnRemovalSummary({
 			role='group'
 			aria-label={`Удаление колонки «${column.title}»`}
 		>
-			<div className='flex flex-wrap items-center justify-between gap-3'>
+			<div className='flex flex-wrap items-center justify-between gap-3 max-md:flex-col max-md:items-stretch'>
 				<p className='flex min-w-0 items-center gap-2 text-sm font-semibold text-destructive'>
 					<Trash2 aria-hidden className='size-4 shrink-0' />
 					<span className='wrap-anywhere'>{column.title} · будет удалена</span>
