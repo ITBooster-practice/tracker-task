@@ -4,17 +4,24 @@ import { useRef, useState } from 'react'
 
 import {
 	Button,
-	ChoiceGroup,
-	ChoiceGroupItem,
-	Drawer,
-	DrawerClose,
-	DrawerContent,
-	DrawerDescription,
-	DrawerHeader,
-	DrawerTitle,
-	DrawerTrigger,
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
 } from '@repo/ui'
-import { Settings2, X } from '@repo/ui/icons'
+import {
+	ArrowUpDown,
+	Check,
+	ChevronRight,
+	List,
+	Settings2,
+	Users,
+	X,
+} from '@repo/ui/icons'
 
 import type { BoardGrouping } from '../model/board-swimlanes'
 
@@ -34,92 +41,104 @@ export function MobileBoardViewMenu({
 	disabled,
 }: MobileBoardViewMenuProps) {
 	const [open, setOpen] = useState(false)
+	const triggerRef = useRef<HTMLButtonElement>(null)
 	const nextAction = useRef<{ run: () => void; opensDialog: boolean } | null>(null)
 	const choose = (run: () => void, opensDialog = false) => {
 		nextAction.current = { run, opensDialog }
 		setOpen(false)
 	}
 	return (
-		<Drawer open={open} onOpenChange={setOpen}>
-			<DrawerTrigger asChild>
+		<DropdownMenu open={open} onOpenChange={setOpen}>
+			<DropdownMenuTrigger asChild>
 				<Button
+					ref={triggerRef}
 					type='button'
 					variant='outline'
 					disabled={disabled}
-					className='shrink-0 gap-2 px-3'
+					className='shrink-0 gap-2 rounded-lg px-3 data-[state=open]:border-menu-selection-indicator data-[state=open]:bg-primary/10'
 				>
 					<Settings2 aria-hidden />
 					Вид
 				</Button>
-			</DrawerTrigger>
-			<DrawerContent
-				className='min-h-0 bg-popover data-[vaul-drawer-direction=bottom]:max-h-[calc(100dvh-72px)] [&>div:first-child]:mt-2 [&>div:first-child]:w-9'
+			</DropdownMenuTrigger>
+			<DropdownMenuContent
+				aria-label='Вид доски'
+				align='end'
+				sideOffset={8}
+				collisionPadding={16}
+				className='w-[calc(100vw-2rem)] space-y-3 rounded-[var(--radius-control)] p-4'
 				onCloseAutoFocus={(event) => {
 					const action = nextAction.current
 					nextAction.current = null
 					if (action) {
-						if (action.opensDialog) event.preventDefault()
+						if (action.opensDialog) {
+							event.preventDefault()
+							triggerRef.current?.focus({ preventScroll: true })
+						}
 						action.run()
 					}
 				}}
 			>
-				<DrawerHeader className='shrink-0 border-b border-border p-4 text-left'>
-					<div className='flex min-w-0 items-center gap-3'>
-						<DrawerTitle className='flex-1 text-[22px] leading-7 font-semibold'>
-							Вид доски
-						</DrawerTitle>
-						<DrawerClose asChild>
-							<Button
-								type='button'
-								variant='ghost'
-								size='icon'
-								aria-label='Закрыть настройки вида'
-							>
-								<X aria-hidden />
-							</Button>
-						</DrawerClose>
-					</div>
-					<DrawerDescription className='text-sm leading-5'>
-						Группировка задач выбранной колонки и настройки доски.
-					</DrawerDescription>
-				</DrawerHeader>
-				<div className='min-h-0 space-y-5 overflow-y-auto p-4 pb-[max(20px,env(safe-area-inset-bottom))]'>
-					<div className='space-y-2'>
-						<p className='text-base leading-6 font-semibold'>Группировка</p>
-						<ChoiceGroup
-							aria-label='Группировка'
-							value={grouping}
-							onValueChange={(value) =>
-								choose(() => onGroupingChange(value as BoardGrouping))
-							}
-							className='flex-col'
-						>
-							{[
-								['none', 'Без группировки'],
-								['priority', 'По приоритету'],
-								['assignee', 'По исполнителю'],
-							].map(([value, label]) => (
-								<ChoiceGroupItem key={value} value={value!} reserveIndicatorSpace={false}>
-									{label}
-								</ChoiceGroupItem>
-							))}
-						</ChoiceGroup>
-					</div>
-					{canManage && (
-						<div className='flex flex-col gap-2 border-t border-border pt-4'>
-							<Button
-								type='button'
-								variant='outline'
-								className='justify-start'
-								onClick={() => choose(onConfigureBoard, true)}
-							>
-								<Settings2 aria-hidden />
-								Настроить доску
-							</Button>
-						</div>
-					)}
+				<div className='flex min-w-0 items-center justify-between gap-3'>
+					<DropdownMenuLabel className='p-0 text-lg leading-6 font-semibold'>
+						Вид доски
+					</DropdownMenuLabel>
+					<Button
+						type='button'
+						variant='ghost'
+						size='icon'
+						aria-label='Закрыть настройки вида'
+						onClick={() => setOpen(false)}
+					>
+						<X aria-hidden className='size-6 text-muted-foreground' />
+					</Button>
 				</div>
-			</DrawerContent>
-		</Drawer>
+				<DropdownMenuLabel className='p-0 text-sm leading-5 font-medium text-muted-foreground'>
+					Группировка
+				</DropdownMenuLabel>
+				<DropdownMenuRadioGroup
+					aria-label='Группировка'
+					value={grouping}
+					className='space-y-1'
+				>
+					{(
+						[
+							['none', 'Без группировки', List],
+							['priority', 'По приоритету', ArrowUpDown],
+							['assignee', 'По исполнителю', Users],
+						] as const
+					).map(([value, label, Icon]) => (
+						<DropdownMenuRadioItem
+							key={value}
+							value={value}
+							className='h-11 gap-2 rounded-lg px-3 py-2 font-normal text-foreground focus:bg-menu-selection focus:text-foreground data-[state=checked]:bg-menu-selection [&>span:first-child]:hidden'
+							onSelect={() => choose(() => onGroupingChange(value))}
+						>
+							<Icon aria-hidden className='size-[18px] text-muted-foreground' />
+							<span className='flex-1'>{label}</span>
+							{grouping === value && (
+								<Check
+									aria-hidden
+									className='size-[18px] text-menu-selection-indicator'
+								/>
+							)}
+						</DropdownMenuRadioItem>
+					))}
+				</DropdownMenuRadioGroup>
+				{canManage && (
+					<>
+						<DropdownMenuSeparator className='mx-0 my-0' />
+						<DropdownMenuItem
+							className='h-11 gap-2 rounded-lg px-3 py-2 font-normal focus:bg-menu-selection focus:text-foreground'
+							onSelect={() => choose(onConfigureBoard, true)}
+						>
+							<Settings2 aria-hidden className='size-[18px]' />
+							<span className='flex-1'>Настроить доску</span>
+							<ChevronRight aria-hidden className='size-[18px]' />
+						</DropdownMenuItem>
+					</>
+				)}
+			</DropdownMenuContent>
+		</DropdownMenu>
 	)
 }
