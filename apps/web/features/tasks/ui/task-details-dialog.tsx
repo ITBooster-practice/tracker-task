@@ -40,7 +40,7 @@ interface TaskDetailsDialogProps {
 	onPendingChange?: (pending: boolean) => void
 }
 
-function TaskIdentity({ task }: { task: Task }) {
+function TaskIdentity({ task, mobile }: { task: Task; mobile: boolean }) {
 	const type = taskTypeChoices[task.type]
 	const TypeIcon = type.Icon
 	const code = formatTaskCode(task.id)
@@ -74,17 +74,19 @@ function TaskIdentity({ task }: { task: Task }) {
 					</TooltipContent>
 				</Tooltip>
 			</TooltipProvider>
-			<span
-				className={cn(
-					'inline-flex h-11 min-w-0 items-center gap-1.5 text-xs leading-4',
-					taskChoiceToneClasses[type.tone],
-				)}
-			>
-				<TypeIcon aria-hidden className='size-4 shrink-0' />
-				<span className='truncate'>
-					{TASK_TYPE_OPTIONS.find((option) => option.value === task.type)?.label}
+			{!mobile && (
+				<span
+					className={cn(
+						'inline-flex h-11 min-w-0 items-center gap-1.5 text-xs leading-4',
+						taskChoiceToneClasses[type.tone],
+					)}
+				>
+					<TypeIcon aria-hidden className='size-4 shrink-0' />
+					<span className='truncate'>
+						{TASK_TYPE_OPTIONS.find((option) => option.value === task.type)?.label}
+					</span>
 				</span>
-			</span>
+			)}
 		</>
 	)
 }
@@ -98,6 +100,7 @@ export function TaskDetailsDialog({
 	onClose,
 	onPendingChange,
 }: TaskDetailsDialogProps) {
+	const mobile = !useMediaQuery('(min-width: 768px)')
 	const desktop = useMediaQuery('(min-width: 1280px)')
 	const { open, close: closeOverlay, completeClose } = useOverlayClose(onClose)
 	const query = useTaskDetail(teamId, projectId, taskId)
@@ -132,8 +135,14 @@ export function TaskDetailsDialog({
 	const canEdit = Boolean(
 		task && profile.data && (task.createdById === profile.data.id || canDelete),
 	)
+	const showEditAction = task && !query.isError && canEdit
 	const close = () => {
 		if (!busy && !inFlight.current) void closeOverlay()
+	}
+	const cancelDeletion = () => {
+		setConfirming(false)
+		setError(null)
+		requestAnimationFrame(() => deleteTrigger.current?.focus({ preventScroll: !mobile }))
 	}
 	const report = (reason: unknown, fallback: string) => {
 		const message = isApiError(reason) ? reason.message : fallback
@@ -198,7 +207,7 @@ export function TaskDetailsDialog({
 				<h2 id='task-description-heading' className='text-base leading-6 font-semibold'>
 					Описание
 				</h2>
-				<p className='text-base leading-6 whitespace-pre-wrap break-words text-muted-foreground'>
+				<p className='text-base leading-6 whitespace-pre-wrap break-words text-muted-foreground max-md:text-sm max-md:leading-5'>
 					{task.description || 'Описание не добавлено.'}
 				</p>
 			</section>
@@ -209,15 +218,45 @@ export function TaskDetailsDialog({
 			)}
 		</div>
 	)
+	const deleteAction = task && !query.isError && canDelete && (
+		<Button
+			ref={deleteTrigger}
+			type='button'
+			variant={mobile ? 'outline' : 'ghost'}
+			size='lg'
+			disabled={busy || confirmingDeletion}
+			className={cn(
+				'text-destructive hover:bg-destructive/10 hover:text-destructive',
+				mobile &&
+					'w-full bg-transparent px-3 shadow-none dark:bg-transparent dark:hover:bg-destructive/10',
+			)}
+			onClick={() => {
+				setError(null)
+				setConfirming(true)
+			}}
+		>
+			<Trash2 aria-hidden className={mobile ? 'size-5' : 'size-4'} />
+			Удалить задачу
+		</Button>
+	)
 	return (
 		<TaskDialog
+			mobileDrawer={mobile}
 			open={open}
 			onClosed={completeClose}
 			title={task?.title ?? 'Задача'}
 			description={
 				[projectName, boardName].filter(Boolean).join(' / ') || 'Задача проекта'
 			}
-			headerMeta={task && <TaskIdentity task={task} />}
+			headerMeta={task && <TaskIdentity task={task} mobile={mobile} />}
+			headerClose={
+				mobile && confirmingDeletion
+					? {
+							label: 'Отменить удаление и вернуться к просмотру',
+							onClick: cancelDeletion,
+						}
+					: undefined
+			}
 			pending={busy}
 			onClose={close}
 			returnFocus={returnFocus}
@@ -239,11 +278,16 @@ export function TaskDetailsDialog({
 								<div
 									role='group'
 									aria-labelledby='task-delete-title'
-									className='space-y-3 px-6 py-5 sm:px-7'
+									className={cn(
+										'space-y-3',
+										mobile
+											? 'px-4 pt-3 pb-[max(20px,env(safe-area-inset-bottom))]'
+											: 'px-6 py-5 sm:px-7',
+									)}
 								>
 									<h2
 										id='task-delete-title'
-										className='flex items-center gap-2 text-lg leading-7 font-semibold'
+										className='flex items-center gap-2 text-lg leading-7 font-semibold max-md:leading-6'
 									>
 										<TriangleAlert
 											aria-hidden
@@ -261,20 +305,20 @@ export function TaskDetailsDialog({
 											{error}
 										</p>
 									)}
-									<div className='flex flex-wrap justify-end gap-2.5'>
+									<div
+										className={cn(
+											'flex gap-2.5',
+											mobile ? '*:flex-1' : 'flex-wrap justify-end',
+										)}
+									>
 										<Button
 											ref={deleteCancel}
 											type='button'
 											variant='outline'
 											size='lg'
 											disabled={busy || !confirmingDeletion}
-											onClick={() => {
-												setConfirming(false)
-												setError(null)
-												requestAnimationFrame(() =>
-													deleteTrigger.current?.focus({ preventScroll: true }),
-												)
-											}}
+											className={mobile ? 'min-w-0 px-2' : undefined}
+											onClick={cancelDeletion}
 										>
 											Отмена
 										</Button>
@@ -283,6 +327,7 @@ export function TaskDetailsDialog({
 											variant='destructive'
 											size='lg'
 											disabled={busy || !confirmingDeletion}
+											className={mobile ? 'min-w-0 px-2 whitespace-normal' : undefined}
 											onClick={() => {
 												void remove()
 											}}
@@ -299,39 +344,41 @@ export function TaskDetailsDialog({
 							aria-hidden={confirmingDeletion}
 							inert={confirmingDeletion}
 						>
-							<div className='flex min-w-0 flex-wrap items-center gap-3 px-6 py-5 sm:px-7'>
-								{task && !query.isError && canDelete && (
-									<Button
-										ref={deleteTrigger}
-										type='button'
-										variant='ghost'
-										size='lg'
-										disabled={busy || confirmingDeletion}
-										className='text-destructive hover:bg-destructive/10 hover:text-destructive'
-										onClick={() => {
-											setError(null)
-											setConfirming(true)
-										}}
-									>
-										<Trash2 aria-hidden className='size-4' />
-										Удалить задачу
-									</Button>
+							<div
+								className={cn(
+									'flex min-w-0 items-center',
+									mobile
+										? 'px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom))]'
+										: 'flex-wrap gap-3 px-6 py-5 sm:px-7',
 								)}
-								<div className='ml-auto flex min-w-0 max-w-full flex-wrap justify-end gap-2.5'>
+							>
+								{!mobile && deleteAction}
+								<div
+									className={cn(
+										'flex min-w-0 gap-2.5',
+										mobile ? 'w-full' : 'ml-auto max-w-full flex-wrap justify-end',
+									)}
+								>
 									<Button
 										type='button'
 										variant='outline'
 										size='lg'
 										disabled={busy || confirmingDeletion}
+										className={
+											mobile ? (showEditAction ? 'w-[100px] px-3' : 'w-full') : undefined
+										}
 										onClick={close}
 									>
 										Закрыть
 									</Button>
-									{task && !query.isError && canEdit && (
+									{showEditAction && (
 										<Button
 											type='button'
 											size='lg'
 											disabled={busy || confirmingDeletion}
+											className={
+												mobile ? 'min-w-0 flex-1 px-2 whitespace-normal' : undefined
+											}
 											onClick={() => {
 												setError(null)
 												setEditing(true)
@@ -347,7 +394,12 @@ export function TaskDetailsDialog({
 				</footer>
 			}
 		>
-			<div className='min-h-0 min-w-0 overflow-y-auto px-6 py-7 sm:px-7'>
+			<div
+				className={cn(
+					'min-h-0 min-w-0 overflow-y-auto',
+					mobile ? 'overscroll-contain p-4' : 'px-6 py-7 sm:px-7',
+				)}
+			>
 				{query.isPending ? (
 					<div role='status' aria-label='Загрузка задачи' className='space-y-4'>
 						<Skeleton className='h-6 w-1/2' />
@@ -370,10 +422,27 @@ export function TaskDetailsDialog({
 						</Button>
 					</div>
 				) : (
-					<div className='grid min-w-0 gap-7 xl:grid-cols-[minmax(0,1fr)_240px]'>
+					<div className='grid min-w-0 gap-7 max-md:gap-6 xl:grid-cols-[minmax(0,1fr)_240px]'>
 						{desktop ? description : properties}
 						{desktop ? properties : description}
 						{!desktop && <TaskSystemDates task={task} />}
+						{mobile && deleteAction && (
+							<section
+								aria-labelledby='task-delete-section-title'
+								className='space-y-2.5 border-t border-border pt-4'
+							>
+								<h2
+									id='task-delete-section-title'
+									className='text-sm leading-5 font-semibold'
+								>
+									Удаление задачи
+								</h2>
+								<p className='text-sm leading-5 text-muted-foreground'>
+									Перед удалением потребуется подтверждение.
+								</p>
+								{deleteAction}
+							</section>
+						)}
 					</div>
 				)}
 			</div>

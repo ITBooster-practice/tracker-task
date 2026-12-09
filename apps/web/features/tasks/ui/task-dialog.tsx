@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 
 import {
 	Button,
@@ -39,6 +39,7 @@ interface TaskDialogProps {
 	open?: boolean
 	onClose: () => void
 	onClosed?: () => void
+	headerClose?: { label: string; onClick: () => void }
 	returnFocus?: HTMLElement | null
 	mobileDrawer?: boolean
 }
@@ -54,11 +55,13 @@ export function TaskDialog({
 	open = true,
 	onClose,
 	onClosed,
+	headerClose,
 	returnFocus,
 	mobileDrawer = false,
 }: TaskDialogProps) {
 	const desktop = useMediaQuery('(min-width: 1280px)')
 	const ready = useSyncExternalStore(subscribe, clientReady, serverReady)
+	const titleRef = useRef<HTMLHeadingElement>(null)
 	const [opener] = useState(() =>
 		typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
 			? document.activeElement
@@ -66,6 +69,8 @@ export function TaskDialog({
 	)
 	if (!ready) return null
 	const mobile = mobileDrawer && !desktop
+	const mobileForm = mobile && variant === 'form'
+	const mobileDetails = mobile && variant === 'details'
 	const Root = desktop ? Dialog : mobile ? Drawer : Sheet
 	const Content = desktop ? DialogContent : mobile ? DrawerContent : SheetContent
 	const Header = desktop ? DialogHeader : mobile ? DrawerHeader : SheetHeader
@@ -78,7 +83,7 @@ export function TaskDialog({
 	return (
 		<Root
 			open={open}
-			{...(mobile ? { dismissible: !pending } : {})}
+			{...(mobile ? { dismissible: !pending, autoFocus: mobileDetails } : {})}
 			onOpenChange={(open) => {
 				if (!open && !pending) onClose()
 			}}
@@ -88,11 +93,13 @@ export function TaskDialog({
 				{...(!mobile ? { showCloseButton: variant === 'form' } : {})}
 				className={cn(
 					'grid grid-cols-1 gap-0 overflow-hidden bg-popover p-0',
-					mobile
+					mobileForm
 						? 'grid-rows-[auto_auto_minmax(0,1fr)]'
-						: variant === 'form'
-							? 'grid-rows-[auto_minmax(0,1fr)]'
-							: 'grid-rows-[auto_minmax(0,1fr)_auto]',
+						: mobile
+							? 'grid-rows-[auto_auto_minmax(0,1fr)_auto]'
+							: variant === 'form'
+								? 'grid-rows-[auto_minmax(0,1fr)]'
+								: 'grid-rows-[auto_minmax(0,1fr)_auto]',
 					desktop
 						? 'max-h-[calc(100dvh-2rem)]'
 						: mobile
@@ -100,23 +107,52 @@ export function TaskDialog({
 							: 'h-dvh w-full sm:max-w-[640px]',
 					desktop && (variant === 'form' ? 'sm:max-w-[800px]' : 'sm:max-w-[1040px]'),
 				)}
+				onOpenAutoFocus={
+					mobileDetails
+						? (event) => {
+								if (!titleRef.current) return
+								event.preventDefault()
+								titleRef.current.focus({ preventScroll: true })
+							}
+						: undefined
+				}
 				onCloseAutoFocus={(event) => {
 					event.preventDefault()
 					const target = returnFocus ?? opener
 					if (target?.isConnected) target.focus()
 					onClosed?.()
 				}}
+				onEscapeKeyDown={
+					mobileDetails
+						? (event) => {
+								// Drawer и Select обрабатывают Escape в отдельных стеках слоёв.
+								if (
+									event.target instanceof Element &&
+									event.target.closest(
+										'[data-slot=select-content], [data-slot=select-trigger][aria-expanded=true]',
+									)
+								)
+									event.preventDefault()
+							}
+						: undefined
+				}
 			>
 				<Header
-					className={
-						mobile
-							? 'relative gap-2 px-4 pt-6 pb-5 text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left'
-							: variant === 'form'
-								? 'px-6 pt-7 pb-5 text-left sm:px-8'
-								: 'min-w-0 gap-3 border-b border-border px-6 py-6 text-left sm:px-7'
-					}
+					className={cn(
+						'text-left',
+						mobile &&
+							'group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left',
+						variant === 'form'
+							? mobileForm
+								? 'relative gap-2 px-4 pt-6 pb-5'
+								: 'px-6 pt-7 pb-5 sm:px-8'
+							: cn(
+									'min-w-0 gap-3 border-b border-border',
+									mobile ? 'px-4 pt-1 pb-5' : 'px-6 py-6 sm:px-7',
+								),
+					)}
 				>
-					{mobile && (
+					{mobileForm && (
 						<Button
 							type='button'
 							variant='ghost'
@@ -138,18 +174,21 @@ export function TaskDialog({
 								size='icon-lg'
 								className='shrink-0'
 								disabled={pending}
-								aria-label='Закрыть просмотр задачи'
-								onClick={onClose}
+								aria-label={headerClose?.label ?? 'Закрыть просмотр задачи'}
+								onClick={headerClose?.onClick ?? onClose}
 							>
 								<X aria-hidden className='size-5' />
 							</Button>
 						</div>
 					)}
 					<Title
+						ref={mobileDetails ? titleRef : undefined}
+						tabIndex={mobileDetails ? -1 : undefined}
 						className={cn(
 							'break-words',
 							variant === 'form' ? 'pr-6 text-2xl leading-8' : 'text-[28px] leading-9',
-							mobile && 'pr-14 font-semibold',
+							mobileForm && 'pr-14 font-semibold',
+							mobileDetails && 'text-[22px] leading-7 font-semibold outline-none',
 						)}
 					>
 						{title}
@@ -159,7 +198,8 @@ export function TaskDialog({
 							variant === 'form'
 								? 'text-sm leading-5 font-normal'
 								: 'text-xs leading-4 font-normal',
-							mobile && 'pr-14',
+							mobileForm && 'pr-14',
+							mobileDetails && 'break-words',
 						)}
 					>
 						{description}

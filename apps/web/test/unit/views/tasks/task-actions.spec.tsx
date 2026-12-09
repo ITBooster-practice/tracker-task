@@ -112,7 +112,11 @@ function holdOverlayExit() {
 	vi.stubGlobal('CSS', { ...globalThis.CSS, escape: (value: string) => value })
 	vi.stubGlobal('getComputedStyle', (element: Element, pseudo?: string | null) => {
 		const styles = getStyles(element, pseudo)
-		if (element.matches('[data-slot="dialog-content"], [data-slot="sheet-content"]'))
+		if (
+			element.matches(
+				'[data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="drawer-content"]',
+			)
+		)
 			Object.defineProperty(styles, 'animationName', {
 				get: () =>
 					element.getAttribute('data-state') === 'closed' ? 'task-exit' : 'task-enter',
@@ -236,7 +240,7 @@ describe('shared task details and editing', () => {
 			expect(await properties.findByText('На проверке')).toBeDefined()
 		}
 	})
-	it.each([390, 1024, 1279, 1280, 1600])(
+	it.each([390, 767, 768, 1024, 1279, 1280, 1600])(
 		'orders details for the viewport and closes from the footer at %i px',
 		async (viewport) => {
 			width = viewport
@@ -277,6 +281,28 @@ describe('shared task details and editing', () => {
 				screen.getByRole('button', { name: 'Скопировать код задачи' }).textContent,
 			).toBe('TT-task-act')
 			const content = screen.getByRole('dialog')
+			expect(content.getAttribute('data-slot')).toBe(
+				viewport < 768
+					? 'drawer-content'
+					: viewport < 1280
+						? 'sheet-content'
+						: 'dialog-content',
+			)
+			if (viewport < 768) {
+				expect(content.getAttribute('data-vaul-drawer-direction')).toBe('bottom')
+				expect(document.activeElement).toBe(
+					within(content).getByRole('heading', { name: current.title }),
+				)
+				const deletion = screen.getByRole('region', { name: 'Удаление задачи' })
+				expect(
+					within(deletion).getByRole('button', { name: 'Удалить задачу' }),
+				).toBeDefined()
+				expect(
+					dates.compareDocumentPosition(deletion) & Node.DOCUMENT_POSITION_FOLLOWING,
+				).not.toBe(0)
+			} else {
+				expect(screen.queryByRole('region', { name: 'Удаление задачи' })).toBeNull()
+			}
 			fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }))
 			expect(content.getAttribute('data-state')).toBe('closed')
 			expect(onClose).not.toHaveBeenCalled()
@@ -931,6 +957,42 @@ describe('shared task details and editing', () => {
 		expect(screen.getByText('Контекст')).toBeDefined()
 		expect(tasksServiceMock.delete).not.toHaveBeenCalled()
 	})
+	it('cancels mobile deletion from the drawer header and restores focus', async () => {
+		width = 390
+		details()
+		const deletion = await screen.findByRole('region', { name: 'Удаление задачи' })
+		const trigger = within(deletion).getByRole('button', { name: 'Удалить задачу' })
+		fireEvent.click(trigger)
+		const confirmation = screen.getByRole('group', {
+			name: 'Удалить задачу TT-task-act?',
+		})
+		expect(document.activeElement).toBe(
+			within(confirmation).getByRole('button', { name: 'Отмена' }),
+		)
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Отменить удаление и вернуться к просмотру' }),
+		)
+		await waitFor(() => expect(document.activeElement).toBe(trigger))
+		expect(screen.getByRole('button', { name: 'Редактировать задачу' })).toBeDefined()
+		expect(onClose).not.toHaveBeenCalled()
+		expect(tasksServiceMock.delete).not.toHaveBeenCalled()
+	})
+	it.each(['trigger', 'listbox'])(
+		'closes the mobile priority picker with Escape from %s and keeps the drawer open',
+		async (target) => {
+			width = 390
+			details()
+			const priority = await screen.findByRole('combobox', { name: 'Приоритет' })
+			fireEvent.keyDown(priority, { key: 'ArrowDown' })
+			const listbox = await screen.findByRole('listbox')
+			const drawer = screen.getByRole('dialog')
+			expect(drawer.contains(listbox)).toBe(true)
+			fireEvent.keyDown(target === 'trigger' ? priority : listbox, { key: 'Escape' })
+			await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+			expect(drawer.getAttribute('data-state')).toBe('open')
+			expect(onClose).not.toHaveBeenCalled()
+		},
+	)
 	it('handles an unavailable direct task link with a retry and close', async () => {
 		tasksServiceMock.getById.mockRejectedValueOnce({
 			statusCode: 404,
