@@ -1,5 +1,6 @@
 'use client'
 
+import { useCallback, useState } from 'react'
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 
 import { TaskStatusSchema, type TaskStatus } from '@repo/types'
@@ -78,6 +79,15 @@ export function TaskForm({
 		formState: { errors, isValid, isSubmitting, isDirty },
 	} = form
 	const busy = pending || isSubmitting
+	const mobileEdit = mobile && mode === 'edit'
+	const [datePopoverContainer, setDatePopoverContainer] = useState<HTMLElement | null>(
+		null,
+	)
+	const captureForm = useCallback((element: HTMLFormElement | null) => {
+		setDatePopoverContainer(
+			element?.closest<HTMLElement>('[data-slot=drawer-content]') ?? null,
+		)
+	}, [])
 	const mobileChoices = mobile
 		? 'grid grid-cols-2 [&>button:last-child:nth-child(odd)]:col-span-2'
 		: undefined
@@ -88,6 +98,7 @@ export function TaskForm({
 	)
 	return (
 		<form
+			ref={mobileEdit ? captureForm : undefined}
 			onSubmit={form.handleSubmit(onSubmit)}
 			className='grid min-h-0 grid-rows-[minmax(0,1fr)_auto] overflow-hidden text-base leading-6 font-normal'
 		>
@@ -106,7 +117,7 @@ export function TaskForm({
 					</Label>
 					<Input
 						id='task-title'
-						autoFocus
+						autoFocus={!mobileEdit}
 						required
 						maxLength={255}
 						placeholder='Что нужно сделать?'
@@ -133,7 +144,7 @@ export function TaskForm({
 						placeholder='Добавьте детали, ссылки и критерии готовности'
 						className={cn(
 							'min-h-18 bg-card text-base leading-6 md:text-base',
-							mobile && 'min-h-24',
+							mobileEdit ? 'min-h-35' : mobile && 'min-h-24',
 						)}
 						aria-invalid={Boolean(errors.description)}
 						aria-describedby={errors.description ? 'task-description-error' : undefined}
@@ -392,6 +403,7 @@ export function TaskForm({
 							<div className='space-y-2 [&_[data-slot=input]]:bg-card [&_[data-slot=input]]:text-base [&_[data-slot=input]]:leading-6 [&_[data-slot=label]]:text-sm [&_[data-slot=label]]:leading-5'>
 								<DateTimePicker
 									popoverContentClassName={mobile ? 'pointer-events-auto' : undefined}
+									popoverContainer={mobileEdit ? datePopoverContainer : undefined}
 									id='task-dueDate'
 									label='Срок'
 									disabled={busy}
@@ -448,12 +460,27 @@ export function TaskForm({
 			</fieldset>
 			<div
 				className={cn(
-					'flex justify-end border-t border-border',
+					'border-t border-border',
+					mobileEdit
+						? 'grid grid-cols-[100px_minmax(0,1fr)] gap-y-2'
+						: 'flex justify-end',
 					mobile
 						? 'gap-2.5 px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom))]'
 						: 'flex-wrap gap-3 px-6 py-5 sm:px-8',
 				)}
 			>
+				{mobileEdit && (
+					<p
+						role='status'
+						className='col-span-full text-xs leading-4 text-muted-foreground'
+					>
+						{isSubmitting
+							? 'Сохраняем изменения…'
+							: isDirty
+								? 'Есть несохранённые изменения'
+								: 'Нет несохранённых изменений'}
+					</p>
+				)}
 				<Button
 					type='button'
 					variant='outline'
@@ -475,7 +502,7 @@ export function TaskForm({
 						(mode === 'edit' && !isDirty)
 					}
 				>
-					{busy
+					{(mobileEdit ? isSubmitting : busy)
 						? mode === 'edit'
 							? 'Сохранение…'
 							: 'Создание…'

@@ -46,6 +46,7 @@ export interface DateTimePickerProps {
 	endYear?: number
 	description?: string
 	popoverContentClassName?: string
+	popoverContainer?: ComponentProps<typeof PopoverContent>['portalContainer']
 	inputProps?: Pick<
 		ComponentProps<typeof Input>,
 		'ref' | 'onBlur' | 'aria-invalid' | 'aria-describedby'
@@ -68,6 +69,7 @@ export function DateTimePicker({
 	endYear,
 	description,
 	popoverContentClassName,
+	popoverContainer,
 	inputProps,
 }: DateTimePickerProps) {
 	const generatedId = useId()
@@ -256,6 +258,15 @@ export function DateTimePicker({
 								</Button>
 							</PopoverTrigger>
 							<PopoverContent
+								portalContainer={popoverContainer}
+								data-vaul-no-drag={popoverContainer ? true : undefined}
+								onEscapeKeyDown={
+									popoverContainer
+										? (event) => {
+												if (event.defaultPrevented) setOpen(false)
+											}
+										: undefined
+								}
 								align='end'
 								className={cn(
 									'w-auto p-0 duration-200 ease-out motion-reduce:animate-none!',
@@ -271,7 +282,10 @@ export function DateTimePicker({
 									startMonth={start}
 									endMonth={end}
 									className='[--cell-size:2.5rem]'
-									components={{ MonthCaption: CalendarMonthYear }}
+									captionLayout={popoverContainer ? 'dropdown' : undefined}
+									components={
+										popoverContainer ? undefined : { MonthCaption: CalendarMonthYear }
+									}
 									disabled={[
 										...(lower
 											? [
