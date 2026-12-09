@@ -529,6 +529,8 @@ function ProjectBoardPage({ teamId, projectId, boardId }: ProjectBoardPageViewPr
 		)
 	}
 	const [creatingBoard, setCreatingBoard] = useState(false)
+	const mobileBoardPickerTrigger = useRef<HTMLButtonElement>(null)
+	const createAfterPickerClose = useRef(false)
 	const projectQuery = useProjectDetail(teamId, projectId)
 	const boardsQuery = useBoardsList(teamId, projectId)
 	const selectedBoard =
@@ -558,6 +560,7 @@ function ProjectBoardPage({ teamId, projectId, boardId }: ProjectBoardPageViewPr
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
 				<Button
+					ref={mobile ? mobileBoardPickerTrigger : undefined}
 					type='button'
 					variant={mobile ? 'ghost' : 'outline'}
 					className={cn(
@@ -581,6 +584,13 @@ function ProjectBoardPage({ teamId, projectId, boardId }: ProjectBoardPageViewPr
 			</DropdownMenuTrigger>
 			<DropdownMenuContent
 				align='start'
+				onCloseAutoFocus={(event) => {
+					if (!mobile || !createAfterPickerClose.current) return
+					createAfterPickerClose.current = false
+					event.preventDefault()
+					mobileBoardPickerTrigger.current?.focus({ preventScroll: true })
+					setCreatingBoard(true)
+				}}
 				className={cn(
 					'w-(--radix-dropdown-menu-trigger-width) min-w-0 max-w-(--radix-dropdown-menu-content-available-width)',
 					mobile && 'w-[calc(100vw-32px)]',
@@ -606,7 +616,13 @@ function ProjectBoardPage({ teamId, projectId, boardId }: ProjectBoardPageViewPr
 				{canManage && (
 					<>
 						<DropdownMenuSeparator />
-						<DropdownMenuItem onSelect={() => setCreatingBoard(true)}>
+						<DropdownMenuItem
+							onSelect={() => {
+								// Меню должно снять блокировку страницы до открытия Drawer.
+								if (mobile) createAfterPickerClose.current = true
+								else setCreatingBoard(true)
+							}}
+						>
 							<Plus aria-hidden />
 							Создать доску
 						</DropdownMenuItem>
