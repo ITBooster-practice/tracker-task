@@ -72,10 +72,6 @@ vi.mock('next/navigation', () => ({
 	useRouter: () => ({ push: routerPush, replace: routerReplace }),
 	useSearchParams: () => useBoardSearchParamsMock(),
 }))
-vi.mock('@/views/boards/ui/create-board-dialog', () => ({
-	CreateBoardDialog: ({ open }: { open: boolean }) =>
-		open ? <section role='dialog' aria-label='Создание доски' /> : null,
-}))
 
 vi.mock('next/link', () => ({
 	default: ({ children, href }: React.PropsWithChildren<{ href: string }>) => (
@@ -478,6 +474,57 @@ describe('ProjectBoardPageView', () => {
 			await waitFor(() => expect(document.activeElement).toBe(trigger))
 		},
 	)
+	it('на мобильном открывает создание доски после выхода из меню и возвращает управление странице', async () => {
+		vi.stubGlobal('CSS', { ...globalThis.CSS, escape: (value: string) => value })
+		vi.stubGlobal('matchMedia', (query: string) => ({
+			matches: query === '(max-width: 767px)',
+			addEventListener() {},
+			removeEventListener() {},
+		}))
+		const getStyles = window.getComputedStyle.bind(window)
+		vi.stubGlobal('getComputedStyle', (element: Element, pseudo?: string | null) => {
+			const styles = getStyles(element, pseudo)
+			if (
+				element.matches(
+					'[data-slot="dropdown-menu-content"], [data-slot="drawer-content"]',
+				)
+			)
+				Object.defineProperty(styles, 'animationName', {
+					get: () =>
+						element.getAttribute('data-state') === 'closed'
+							? 'overlay-exit'
+							: 'overlay-enter',
+				})
+			return styles
+		})
+		const finishExit = (element: HTMLElement) => {
+			const exit = new Event('animationend', { bubbles: true })
+			Object.defineProperty(exit, 'animationName', { value: 'overlay-exit' })
+			fireEvent(element, exit)
+		}
+		render(<ProjectBoardPageView teamId='team-1' projectId='project-1' />, {
+			wrapper: Wrapper,
+		})
+		await screen.findByRole('button', { name: 'Задача из API' })
+		const trigger = screen.getByRole('button', { name: 'Выбрать доску' })
+		fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+		const menu = await screen.findByRole('menu')
+		fireEvent.click(within(menu).getByRole('menuitem', { name: 'Создать доску' }))
+		expect(menu.isConnected).toBe(true)
+		expect(screen.queryByRole('dialog', { name: 'Создать доску' })).toBeNull()
+		finishExit(menu)
+		const drawer = await screen.findByRole('dialog', { name: 'Создать доску' })
+		expect(drawer.getAttribute('data-slot')).toBe('drawer-content')
+		expect(menu.isConnected).toBe(false)
+		fireEvent.click(within(drawer).getByRole('button', { name: 'Отмена' }))
+		finishExit(drawer)
+		await waitFor(() => {
+			expect(drawer.isConnected).toBe(false)
+			expect(document.body.style.pointerEvents).not.toBe('none')
+			expect(document.activeElement).toBe(trigger)
+		})
+	})
+
 	it('мобильное меню вида применяет группировку и закрывается также при повторном выборе', async () => {
 		vi.stubGlobal('matchMedia', (query: string) => ({
 			matches: query === '(max-width: 767px)',
@@ -1206,7 +1253,7 @@ describe('ProjectBoardPageView', () => {
 		})
 		await screen.findByText('В проекте пока нет досок')
 		fireEvent.click(screen.getByRole('button', { name: 'Создать доску' }))
-		expect(screen.getByRole('dialog', { name: 'Создание доски' })).toBeDefined()
+		expect(screen.getByRole('dialog', { name: 'Создать доску' })).toBeDefined()
 		expect(tasksServiceMock.getBoard).not.toHaveBeenCalled()
 	})
 
