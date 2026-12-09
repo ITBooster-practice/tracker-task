@@ -786,6 +786,58 @@ describe('shared task details and editing', () => {
 		await screen.findByRole('heading', { name: 'Задача' })
 		expect(tasksServiceMock.update).not.toHaveBeenCalled()
 	})
+	it.each([767, 768])(
+		'uses the responsive edit form and returns to details at %i px',
+		async (viewport) => {
+			width = viewport
+			holdOverlayExit()
+			details()
+			await openEdit()
+			const editor = screen.getByRole('dialog', { name: 'Редактировать задачу' })
+			const edit = within(editor)
+			const titleInput = edit.getByRole('textbox', { name: 'Название' })
+			const save = edit.getByRole('button', { name: 'Сохранить изменения' })
+			expect(save).toHaveProperty('disabled', true)
+			expect(titleInput).toHaveProperty('value', current.title)
+			await edit.findByRole('radio', { name: 'На проверке', checked: true })
+			expect(editor.getAttribute('data-slot')).toBe(
+				viewport < 768 ? 'drawer-content' : 'sheet-content',
+			)
+			if (viewport < 768) {
+				expect(editor.getAttribute('data-vaul-drawer-direction')).toBe('bottom')
+				expect(edit.getByText('TT-task-act · Задача')).toBeDefined()
+				expect(edit.getByText('Нет несохранённых изменений')).toBeDefined()
+				fireEvent.change(titleInput, { target: { value: 'Мобильный черновик' } })
+				await edit.findByText('Есть несохранённые изменения')
+				await waitFor(() => expect(save).toHaveProperty('disabled', false))
+				fireEvent.click(
+					edit.getByRole('button', { name: 'Закрыть редактирование задачи' }),
+				)
+			} else {
+				expect(edit.queryByText('Нет несохранённых изменений')).toBeNull()
+				fireEvent.click(edit.getByRole('button', { name: 'Отмена' }))
+			}
+			expect(editor.getAttribute('data-state')).toBe('closed')
+			completeOverlayExit(editor)
+			await screen.findByRole('dialog', { name: current.title })
+			expect(tasksServiceMock.update).not.toHaveBeenCalled()
+		},
+	)
+	it('closes the mobile edit calendar with Escape and keeps the draft', async () => {
+		width = 390
+		details()
+		await openEdit()
+		const editor = screen.getByRole('dialog', { name: 'Редактировать задачу' })
+		const edit = within(editor)
+		const titleInput = edit.getByRole('textbox', { name: 'Название' })
+		fireEvent.change(titleInput, { target: { value: 'Мобильный черновик' } })
+		fireEvent.click(edit.getByRole('button', { name: 'Выбрать дату' }))
+		const calendar = await edit.findByRole('dialog')
+		fireEvent.keyDown(calendar, { key: 'Escape' })
+		await waitFor(() => expect(edit.queryByRole('dialog')).toBeNull())
+		expect(editor.getAttribute('data-state')).toBe('open')
+		expect(titleInput).toHaveProperty('value', 'Мобильный черновик')
+	})
 	it('confirms deletion, preserves the confirmation on error and retries', async () => {
 		holdOverlayExit()
 		tasksServiceMock.delete.mockRejectedValueOnce({
@@ -863,9 +915,16 @@ describe('shared task details and editing', () => {
 		completeOverlayExit(content)
 		await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
 	})
-	it.each(['Отмена', 'Escape', 'Сохранить изменения'])(
-		'completes edit closing through %s after exit',
-		async (action) => {
+	it.each([
+		[1280, 'Отмена'],
+		[1280, 'Escape'],
+		[1280, 'Сохранить изменения'],
+		[390, 'Escape'],
+		[390, 'Сохранить изменения'],
+	] as const)(
+		'completes edit closing at %i px through %s after exit',
+		async (viewport, action) => {
+			width = viewport
 			holdOverlayExit()
 			render(
 				<TaskEditDialog

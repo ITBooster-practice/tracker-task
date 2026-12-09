@@ -34,7 +34,7 @@ interface TaskDialogProps {
 	children: ReactNode
 	headerMeta?: ReactNode
 	footer?: ReactNode
-	variant?: 'form' | 'details'
+	variant?: 'form' | 'edit' | 'details'
 	pending?: boolean
 	open?: boolean
 	onClose: () => void
@@ -69,8 +69,11 @@ export function TaskDialog({
 	)
 	if (!ready) return null
 	const mobile = mobileDrawer && !desktop
-	const mobileForm = mobile && variant === 'form'
-	const mobileDetails = mobile && variant === 'details'
+	const form = variant !== 'details'
+	const mobileForm = mobile && form
+	const mobileEdit = mobile && variant === 'edit'
+	const mobileDetails = mobile && !form
+	const focusTitle = mobileEdit || mobileDetails
 	const Root = desktop ? Dialog : mobile ? Drawer : Sheet
 	const Content = desktop ? DialogContent : mobile ? DrawerContent : SheetContent
 	const Header = desktop ? DialogHeader : mobile ? DrawerHeader : SheetHeader
@@ -83,21 +86,21 @@ export function TaskDialog({
 	return (
 		<Root
 			open={open}
-			{...(mobile ? { dismissible: !pending, autoFocus: mobileDetails } : {})}
+			{...(mobile ? { dismissible: !pending, autoFocus: focusTitle } : {})}
 			onOpenChange={(open) => {
 				if (!open && !pending) onClose()
 			}}
 		>
 			<Content
 				{...(!desktop && !mobile ? { side: 'right' as const } : {})}
-				{...(!mobile ? { showCloseButton: variant === 'form' } : {})}
+				{...(!mobile ? { showCloseButton: form } : {})}
 				className={cn(
 					'grid grid-cols-1 gap-0 overflow-hidden bg-popover p-0',
 					mobileForm
 						? 'grid-rows-[auto_auto_minmax(0,1fr)]'
 						: mobile
 							? 'grid-rows-[auto_auto_minmax(0,1fr)_auto]'
-							: variant === 'form'
+							: form
 								? 'grid-rows-[auto_minmax(0,1fr)]'
 								: 'grid-rows-[auto_minmax(0,1fr)_auto]',
 					desktop
@@ -105,10 +108,10 @@ export function TaskDialog({
 						: mobile
 							? 'w-full data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-[calc(100dvh-72px)] data-[vaul-drawer-direction=bottom]:rounded-t-2xl [&>div:first-child]:my-2.5 [&>div:first-child]:w-9 [&>div:first-child]:bg-muted-foreground/40'
 							: 'h-dvh w-full sm:max-w-[640px]',
-					desktop && (variant === 'form' ? 'sm:max-w-[800px]' : 'sm:max-w-[1040px]'),
+					desktop && (form ? 'sm:max-w-[800px]' : 'sm:max-w-[1040px]'),
 				)}
 				onOpenAutoFocus={
-					mobileDetails
+					focusTitle
 						? (event) => {
 								if (!titleRef.current) return
 								event.preventDefault()
@@ -123,13 +126,15 @@ export function TaskDialog({
 					onClosed?.()
 				}}
 				onEscapeKeyDown={
-					mobileDetails
+					focusTitle
 						? (event) => {
-								// Drawer и Select обрабатывают Escape в отдельных стеках слоёв.
+								// Drawer и вложенные контролы обрабатывают Escape в отдельных стеках слоёв.
 								if (
 									event.target instanceof Element &&
 									event.target.closest(
-										'[data-slot=select-content], [data-slot=select-trigger][aria-expanded=true]',
+										mobileEdit
+											? '[data-slot=popover-content], [data-slot=popover-trigger][aria-expanded=true]'
+											: '[data-slot=select-content], [data-slot=select-trigger][aria-expanded=true]',
 									)
 								)
 									event.preventDefault()
@@ -142,7 +147,7 @@ export function TaskDialog({
 						'text-left',
 						mobile &&
 							'group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left',
-						variant === 'form'
+						form
 							? mobileForm
 								? 'relative gap-2 px-4 pt-6 pb-5'
 								: 'px-6 pt-7 pb-5 sm:px-8'
@@ -159,13 +164,15 @@ export function TaskDialog({
 							size='icon'
 							className='absolute top-6 right-4'
 							disabled={pending}
-							aria-label='Закрыть создание задачи'
+							aria-label={
+								mobileEdit ? 'Закрыть редактирование задачи' : 'Закрыть создание задачи'
+							}
 							onClick={onClose}
 						>
 							<X aria-hidden className='size-5' />
 						</Button>
 					)}
-					{variant === 'details' && (
+					{!form && (
 						<div className='flex h-11 min-w-0 items-center justify-between gap-3'>
 							<div className='flex h-11 min-w-0 items-center gap-2.5'>{headerMeta}</div>
 							<Button
@@ -182,24 +189,22 @@ export function TaskDialog({
 						</div>
 					)}
 					<Title
-						ref={mobileDetails ? titleRef : undefined}
-						tabIndex={mobileDetails ? -1 : undefined}
+						ref={focusTitle ? titleRef : undefined}
+						tabIndex={focusTitle ? -1 : undefined}
 						className={cn(
 							'break-words',
-							variant === 'form' ? 'pr-6 text-2xl leading-8' : 'text-[28px] leading-9',
+							form ? 'pr-6 text-2xl leading-8' : 'text-[28px] leading-9',
 							mobileForm && 'pr-14 font-semibold',
-							mobileDetails && 'text-[22px] leading-7 font-semibold outline-none',
+							focusTitle && 'text-[22px] leading-7 font-semibold outline-none',
 						)}
 					>
 						{title}
 					</Title>
 					<Description
 						className={cn(
-							variant === 'form'
-								? 'text-sm leading-5 font-normal'
-								: 'text-xs leading-4 font-normal',
+							form ? 'text-sm leading-5 font-normal' : 'text-xs leading-4 font-normal',
 							mobileForm && 'pr-14',
-							mobileDetails && 'break-words',
+							focusTitle && 'break-words',
 						)}
 					>
 						{description}

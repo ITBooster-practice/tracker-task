@@ -4,8 +4,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 
-import { updateTaskSchema, type Task } from '@repo/types'
-import { toast, useOverlayClose } from '@repo/ui'
+import { formatTaskCode, updateTaskSchema, type Task } from '@repo/types'
+import { toast, useMediaQuery, useOverlayClose } from '@repo/ui'
 
 import { useUpdateTask } from '@/shared/api/use-tasks'
 import { useTeamMemberOptions } from '@/shared/api/use-team-members'
@@ -38,6 +38,7 @@ export function TaskEditDialog({
 	onPendingChange,
 	returnFocus,
 }: TaskEditDialogProps) {
+	const mobile = !useMediaQuery('(min-width: 768px)')
 	const { open, close: closeOverlay, completeClose } = useOverlayClose(onClose)
 	const [initialTask] = useState(task)
 	const form = useForm<TaskFormValues>({
@@ -88,16 +89,22 @@ export function TaskEditDialog({
 	}
 	return (
 		<TaskDialog
+			mobileDrawer={mobile}
 			open={open}
 			onClosed={completeClose}
-			variant='form'
+			variant='edit'
 			title='Редактировать задачу'
-			description={initialTask.title}
+			description={
+				mobile
+					? `${formatTaskCode(initialTask.id)} · ${initialTask.title}`
+					: initialTask.title
+			}
 			pending={!open || mutation.isPending || form.formState.isSubmitting}
 			onClose={close}
 			returnFocus={returnFocus}
 		>
 			<TaskForm
+				mobile={mobile}
 				teamId={teamId}
 				projectId={projectId}
 				mode='edit'
