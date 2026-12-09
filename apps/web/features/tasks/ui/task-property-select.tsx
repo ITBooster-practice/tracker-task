@@ -33,19 +33,28 @@ export function TaskPropertySelect({
 	children: ReactNode
 }) {
 	const triggerRef = useRef<HTMLButtonElement>(null)
+	const [open, setOpen] = useState(false)
 	const [contentWidth, setContentWidth] = useState<number>()
+	const [portalContainer, setPortalContainer] = useState<HTMLElement>()
 	const hintId = useId()
 
 	return (
 		<Select
+			open={open}
 			value={value}
 			disabled={disabled}
 			onValueChange={onValueChange}
 			onOpenChange={(open) => {
 				if (open) {
-					const width = triggerRef.current?.getBoundingClientRect().width
+					const trigger = triggerRef.current
+					const width = trigger?.getBoundingClientRect().width
 					setContentWidth(width ? width - 2 : undefined)
+					// Пункты остаются внутри области фокуса нижней панели.
+					setPortalContainer(
+						trigger?.closest<HTMLElement>('[data-slot=drawer-content]') ?? undefined,
+					)
 				}
+				setOpen(open)
 			}}
 		>
 			<SelectTrigger
@@ -61,8 +70,13 @@ export function TaskPropertySelect({
 			</SelectTrigger>
 			{/* Текст пункта отстоит на 10px, SelectValue — на 11px: Radix оставляет рамку 1px. */}
 			<SelectContent
+				portalContainer={portalContainer}
 				position='item-aligned'
 				aria-describedby={hintId}
+				data-vaul-no-drag
+				onEscapeKeyDown={(event) => {
+					if (event.defaultPrevented) setOpen(false)
+				}}
 				className='[&_[data-slot=select-item]]:pl-[5px]'
 				style={{ width: contentWidth, maxWidth: 'calc(100vw - 20px)' }}
 			>

@@ -47,13 +47,16 @@ function SelectTrigger({
 function SelectContent({
 	className,
 	children,
+	portalContainer,
 	position = 'popper',
 	align = 'start',
 	sideOffset = 4,
 	...props
-}: React.ComponentProps<typeof SelectPrimitive.Content>) {
+}: React.ComponentProps<typeof SelectPrimitive.Content> & {
+	portalContainer?: React.ComponentProps<typeof SelectPrimitive.Portal>['container']
+}) {
 	return (
-		<SelectPrimitive.Portal>
+		<SelectPrimitive.Portal container={portalContainer}>
 			<SelectPrimitive.Content
 				data-slot='select-content'
 				className={cn(

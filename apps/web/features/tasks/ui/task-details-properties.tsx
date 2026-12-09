@@ -34,17 +34,17 @@ export function TaskSystemDates({
 	return (
 		<dl
 			aria-label='Даты задачи'
-			className='space-y-3 border-t border-border pt-4 text-xs leading-4'
+			className='space-y-3 border-t border-border pt-4 text-xs leading-4 max-md:space-y-3.5 max-md:pt-3.5'
 		>
-			<div className='space-y-1'>
+			<div className='space-y-1 max-md:space-y-1.5'>
 				<dt className='text-muted-foreground'>Создана</dt>
-				<dd>
+				<dd className='max-md:text-[13px]'>
 					<TaskDate value={task.createdAt} />
 				</dd>
 			</div>
-			<div className='space-y-1'>
+			<div className='space-y-1 max-md:space-y-1.5'>
 				<dt className='text-muted-foreground'>Обновлена</dt>
-				<dd>
+				<dd className='max-md:text-[13px]'>
 					<TaskDate value={task.updatedAt} />
 				</dd>
 			</div>
