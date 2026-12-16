@@ -233,6 +233,23 @@ describe('task creation', () => {
 		await waitFor(() => expect(create).toHaveBeenCalledTimes(2))
 		await waitFor(() => expect(back).toHaveBeenCalledOnce())
 	})
+	it('dismisses only the mobile calendar when pressing above the drawer', async () => {
+		width = 390
+		render(<CreateTaskDialog />)
+		title('Черновик')
+		const drawer = screen.getByRole('dialog')
+		const trigger = screen.getByRole('button', { name: 'Выбрать дату' })
+		fireEvent.click(trigger)
+		await within(drawer).findByRole('dialog', { name: 'Календарь' })
+		expect(drawer.querySelector('[data-slot=calendar-overlay]')).not.toBeNull()
+		const backdrop = document.querySelector('[data-slot=drawer-overlay]')!
+		fireEvent.pointerDown(backdrop, { pointerType: 'touch', button: 0 })
+		fireEvent.pointerUp(backdrop, { pointerType: 'touch', button: 0 })
+		fireEvent.click(backdrop)
+		await waitFor(() => expect(document.activeElement).toBe(trigger))
+		expect(drawer.getAttribute('data-state')).toBe('open')
+		expect(screen.getByLabelText('Название')).toHaveProperty('value', 'Черновик')
+	})
 	it.each([375, 1280])(
 		'uses the shared calendar and column mapping at %i px',
 		async (viewport) => {

@@ -823,7 +823,34 @@ describe('shared task details and editing', () => {
 			expect(tasksServiceMock.update).not.toHaveBeenCalled()
 		},
 	)
-	it('closes the mobile edit calendar with Escape and keeps the draft', async () => {
+	it.each([767, 768, 1280])(
+		'selects a month and year before applying the task date at %i px',
+		async (viewport) => {
+			width = viewport
+			details()
+			await openEdit()
+			const editor = screen.getByRole('dialog', { name: 'Редактировать задачу' })
+			const dueDate = within(editor).getByLabelText('Срок')
+			fireEvent.click(within(editor).getByRole('button', { name: 'Выбрать дату' }))
+			for (const [label, value] of [
+				['Год', '2027'],
+				['Месяц', 'октябрь'],
+			] as const) {
+				const trigger = await screen.findByRole('combobox', { name: label })
+				fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+				const list = await screen.findByRole('listbox')
+				expect(editor.contains(list)).toBe(viewport < 768)
+				fireEvent.click(within(list).getByRole('option', { name: value }))
+				await waitFor(() => expect(trigger.textContent).toBe(value))
+			}
+			expect(dueDate).toHaveProperty('value', '15.11.2026')
+			fireEvent.click(screen.getByRole('button', { name: /12 октября 2027/ }))
+			expect(dueDate).toHaveProperty('value', '12.10.2027')
+			expect(editor.getAttribute('data-state')).toBe('open')
+			expect(tasksServiceMock.update).not.toHaveBeenCalled()
+		},
+	)
+	it('closes the mobile year list then the calendar with Escape and keeps the draft', async () => {
 		width = 390
 		details()
 		await openEdit()
@@ -833,7 +860,14 @@ describe('shared task details and editing', () => {
 		fireEvent.change(titleInput, { target: { value: 'Мобильный черновик' } })
 		fireEvent.click(edit.getByRole('button', { name: 'Выбрать дату' }))
 		const calendar = await edit.findByRole('dialog')
-		fireEvent.keyDown(calendar, { key: 'Escape' })
+		const year = within(calendar).getByRole('combobox', { name: 'Год' })
+		fireEvent.keyDown(year, { key: 'ArrowDown' })
+		const list = await edit.findByRole('listbox')
+		fireEvent.keyDown(list, { key: 'Escape' })
+		await waitFor(() => expect(document.activeElement).toBe(year))
+		expect(edit.queryByRole('listbox')).toBeNull()
+		expect(calendar.getAttribute('data-state')).toBe('open')
+		fireEvent.keyDown(year, { key: 'Escape' })
 		await waitFor(() => expect(edit.queryByRole('dialog')).toBeNull())
 		expect(editor.getAttribute('data-state')).toBe('open')
 		expect(titleInput).toHaveProperty('value', 'Мобильный черновик')
