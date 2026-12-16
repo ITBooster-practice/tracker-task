@@ -8,15 +8,16 @@ import {
 	useState,
 	type ComponentProps,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { CalendarIcon } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { Button } from './button'
 import { Calendar } from './calendar'
-import { CalendarMonthYear } from './calendar-month-year'
+import { CalendarMonthYear, CalendarSelectContainer } from './calendar-month-year'
 import { Collapsible, CollapsibleContent } from './collapsible'
 import { Input } from './input'
 import { Label } from './label'
-import { Popover, PopoverContent, PopoverTrigger } from './popover'
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from './popover'
 import { TimePicker } from './time-picker'
 import {
 	displayDay,
@@ -47,6 +48,7 @@ export interface DateTimePickerProps {
 	description?: string
 	popoverContentClassName?: string
 	popoverContainer?: ComponentProps<typeof PopoverContent>['portalContainer']
+	centerPopover?: boolean
 	inputProps?: Pick<
 		ComponentProps<typeof Input>,
 		'ref' | 'onBlur' | 'aria-invalid' | 'aria-describedby'
@@ -70,6 +72,7 @@ export function DateTimePicker({
 	description,
 	popoverContentClassName,
 	popoverContainer,
+	centerPopover = false,
 	inputProps,
 }: DateTimePickerProps) {
 	const generatedId = useId()
@@ -239,6 +242,7 @@ export function DateTimePicker({
 							}}
 						/>
 						<Popover
+							modal={centerPopover}
 							open={open}
 							onOpenChange={(next) => {
 								if (next) setMonth(initialMonth())
@@ -257,7 +261,23 @@ export function DateTimePicker({
 									<CalendarIcon aria-hidden='true' />
 								</Button>
 							</PopoverTrigger>
+							{centerPopover && (
+								<PopoverAnchor className='pointer-events-none fixed bottom-[50dvh] left-1/2 size-0' />
+							)}
+							{centerPopover &&
+								open &&
+								popoverContainer &&
+								createPortal(
+									<div
+										aria-hidden='true'
+										data-slot='calendar-overlay'
+										data-vaul-no-drag
+										className='pointer-events-auto absolute inset-0 z-40 bg-black/10 supports-backdrop-filter:backdrop-blur-xs'
+									/>,
+									popoverContainer,
+								)}
 							<PopoverContent
+								aria-label={centerPopover ? 'Календарь' : undefined}
 								portalContainer={popoverContainer}
 								data-vaul-no-drag={popoverContainer ? true : undefined}
 								onEscapeKeyDown={
@@ -267,59 +287,63 @@ export function DateTimePicker({
 											}
 										: undefined
 								}
-								align='end'
+								align={centerPopover ? 'center' : 'end'}
+								sideOffset={centerPopover ? 0 : undefined}
+								avoidCollisions={!centerPopover}
 								className={cn(
 									'w-auto p-0 duration-200 ease-out motion-reduce:animate-none!',
+									centerPopover && '-translate-y-1/2',
 									popoverContentClassName,
 								)}
 							>
-								<Calendar
-									mode='single'
-									selected={selected ?? undefined}
-									month={month}
-									onMonthChange={setMonth}
-									today={today}
-									startMonth={start}
-									endMonth={end}
-									className='[--cell-size:2.5rem]'
-									captionLayout={popoverContainer ? 'dropdown' : undefined}
-									components={
-										popoverContainer ? undefined : { MonthCaption: CalendarMonthYear }
-									}
-									disabled={[
-										...(lower
-											? [
-													{
-														before: new Date(
-															lower.getFullYear(),
-															lower.getMonth(),
-															lower.getDate(),
-														),
-													},
-												]
-											: []),
-										...(upper
-											? [
-													{
-														after: new Date(
-															upper.getFullYear(),
-															upper.getMonth(),
-															upper.getDate(),
-														),
-													},
-												]
-											: []),
-									]}
-									onSelect={(day) => {
-										const result = day ? choose(localDay(day)) : { value: '', error: '' }
-										if (!result.error) {
-											onChange(result.value)
-											setError('')
-											input.current?.setCustomValidity('')
-											setOpen(false)
-										}
-									}}
-								/>
+								<CalendarSelectContainer value={popoverContainer}>
+									<Calendar
+										mode='single'
+										selected={selected ?? undefined}
+										month={month}
+										onMonthChange={setMonth}
+										today={today}
+										startMonth={start}
+										endMonth={end}
+										className='[--cell-size:2.5rem]'
+										components={{ MonthCaption: CalendarMonthYear }}
+										disabled={[
+											...(lower
+												? [
+														{
+															before: new Date(
+																lower.getFullYear(),
+																lower.getMonth(),
+																lower.getDate(),
+															),
+														},
+													]
+												: []),
+											...(upper
+												? [
+														{
+															after: new Date(
+																upper.getFullYear(),
+																upper.getMonth(),
+																upper.getDate(),
+															),
+														},
+													]
+												: []),
+										]}
+										onSelect={(day) => {
+											const result = day
+												? choose(localDay(day))
+												: { value: '', error: '' }
+											if (!result.error) {
+												onChange(result.value)
+												setError('')
+												input.current?.setCustomValidity('')
+												setOpen(false)
+											}
+										}}
+									/>
+								</CalendarSelectContainer>
 							</PopoverContent>
 						</Popover>
 					</div>

@@ -98,7 +98,7 @@ export function TaskForm({
 	)
 	return (
 		<form
-			ref={mobileEdit ? captureForm : undefined}
+			ref={mobile ? captureForm : undefined}
 			onSubmit={form.handleSubmit(onSubmit)}
 			className='grid min-h-0 grid-rows-[minmax(0,1fr)_auto] overflow-hidden text-base leading-6 font-normal'
 		>
@@ -402,8 +402,13 @@ export function TaskForm({
 						render={({ field }) => (
 							<div className='space-y-2 [&_[data-slot=input]]:bg-card [&_[data-slot=input]]:text-base [&_[data-slot=input]]:leading-6 [&_[data-slot=label]]:text-sm [&_[data-slot=label]]:leading-5'>
 								<DateTimePicker
-									popoverContentClassName={mobile ? 'pointer-events-auto' : undefined}
-									popoverContainer={mobileEdit ? datePopoverContainer : undefined}
+									centerPopover={mobile}
+									popoverContentClassName={
+										mobile
+											? 'pointer-events-auto max-h-[calc(100dvh-160px)] overflow-auto'
+											: undefined
+									}
+									popoverContainer={mobile ? datePopoverContainer : undefined}
 									id='task-dueDate'
 									label='Срок'
 									disabled={busy}

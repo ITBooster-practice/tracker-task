@@ -62,6 +62,7 @@ export function TaskDialog({
 	const desktop = useMediaQuery('(min-width: 1280px)')
 	const ready = useSyncExternalStore(subscribe, clientReady, serverReady)
 	const titleRef = useRef<HTMLHeadingElement>(null)
+	const contentRef = useRef<HTMLDivElement>(null)
 	const [opener] = useState(() =>
 		typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
 			? document.activeElement
@@ -74,6 +75,15 @@ export function TaskDialog({
 	const mobileEdit = mobile && variant === 'edit'
 	const mobileDetails = mobile && !form
 	const focusTitle = mobileEdit || mobileDetails
+	// У Drawer и вложенных контролов разные стеки слоёв. Сначала закрываем верхний слой.
+	const preventDrawerDismiss = (event: Event) => {
+		if (
+			contentRef.current?.querySelector(
+				'[data-slot=calendar-overlay], [data-slot=select-content], [data-slot=select-trigger][aria-expanded=true]',
+			)
+		)
+			event.preventDefault()
+	}
 	const Root = desktop ? Dialog : mobile ? Drawer : Sheet
 	const Content = desktop ? DialogContent : mobile ? DrawerContent : SheetContent
 	const Header = desktop ? DialogHeader : mobile ? DrawerHeader : SheetHeader
@@ -92,6 +102,7 @@ export function TaskDialog({
 			}}
 		>
 			<Content
+				ref={mobile ? contentRef : undefined}
 				{...(!desktop && !mobile ? { side: 'right' as const } : {})}
 				{...(!mobile ? { showCloseButton: form } : {})}
 				className={cn(
@@ -125,22 +136,8 @@ export function TaskDialog({
 					if (target?.isConnected) target.focus()
 					onClosed?.()
 				}}
-				onEscapeKeyDown={
-					focusTitle
-						? (event) => {
-								// Drawer и вложенные контролы обрабатывают Escape в отдельных стеках слоёв.
-								if (
-									event.target instanceof Element &&
-									event.target.closest(
-										mobileEdit
-											? '[data-slot=popover-content], [data-slot=popover-trigger][aria-expanded=true]'
-											: '[data-slot=select-content], [data-slot=select-trigger][aria-expanded=true]',
-									)
-								)
-									event.preventDefault()
-							}
-						: undefined
-				}
+				onPointerDownOutside={mobileForm ? preventDrawerDismiss : undefined}
+				onEscapeKeyDown={mobile ? preventDrawerDismiss : undefined}
 			>
 				<Header
 					className={cn(

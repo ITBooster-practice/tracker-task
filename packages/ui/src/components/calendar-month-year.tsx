@@ -1,7 +1,44 @@
 'use client'
 
+import { createContext, useContext, useState, type ComponentProps } from 'react'
 import { useDayPicker, type MonthCaptionProps } from 'react-day-picker'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select'
+
+type PortalContainer = ComponentProps<typeof SelectContent>['portalContainer']
+
+export const CalendarSelectContainer = createContext<PortalContainer>(undefined)
+
+function CalendarSelect({
+	label,
+	width,
+	children,
+	...props
+}: ComponentProps<typeof Select> & { label: string; width: string }) {
+	const portalContainer = useContext(CalendarSelectContainer)
+	const [open, setOpen] = useState(false)
+	return (
+		<Select
+			{...props}
+			open={portalContainer ? open : undefined}
+			onOpenChange={portalContainer ? setOpen : undefined}
+		>
+			<SelectTrigger size='sm' className={`${width} gap-1 px-2`} aria-label={label}>
+				<SelectValue />
+			</SelectTrigger>
+			<SelectContent
+				portalContainer={portalContainer}
+				data-vaul-no-drag={portalContainer ? true : undefined}
+				onEscapeKeyDown={(event) => {
+					// Drawer уже отменил Escape, поэтому Radix сам не закроет список.
+					if (portalContainer && event.defaultPrevented) setOpen(false)
+				}}
+				className='h-60'
+			>
+				{children}
+			</SelectContent>
+		</Select>
+	)
+}
 
 export function CalendarMonthYear({
 	calendarMonth,
@@ -24,43 +61,37 @@ export function CalendarMonthYear({
 	return (
 		<div className={className} data-month-index={displayIndex} {...props}>
 			<div className='relative flex items-center gap-1'>
-				<Select
+				<CalendarSelect
+					label='Месяц'
+					width='w-28'
 					value={String(month.getMonth())}
 					onValueChange={(value) => change(month.getFullYear(), Number(value))}
 				>
-					<SelectTrigger size='sm' className='w-28 gap-1 px-2' aria-label='Месяц'>
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent position='popper' className='h-60'>
-						{Array.from({ length: 12 }, (_, index) => (
-							<SelectItem
-								key={index}
-								value={String(index)}
-								disabled={
-									new Date(month.getFullYear(), index + 1, 0) < start ||
-									new Date(month.getFullYear(), index) > end
-								}
-							>
-								{new Date(2000, index).toLocaleString('ru-RU', { month: 'long' })}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-				<Select
+					{Array.from({ length: 12 }, (_, index) => (
+						<SelectItem
+							key={index}
+							value={String(index)}
+							disabled={
+								new Date(month.getFullYear(), index + 1, 0) < start ||
+								new Date(month.getFullYear(), index) > end
+							}
+						>
+							{new Date(2000, index).toLocaleString('ru-RU', { month: 'long' })}
+						</SelectItem>
+					))}
+				</CalendarSelect>
+				<CalendarSelect
+					label='Год'
+					width='w-21'
 					value={String(month.getFullYear())}
 					onValueChange={(value) => change(Number(value), month.getMonth())}
 				>
-					<SelectTrigger size='sm' className='w-21 gap-1 px-2' aria-label='Год'>
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent position='popper' className='h-60'>
-						{years.map((year) => (
-							<SelectItem key={year} value={String(year)}>
-								{year}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
+					{years.map((year) => (
+						<SelectItem key={year} value={String(year)}>
+							{year}
+						</SelectItem>
+					))}
+				</CalendarSelect>
 			</div>
 		</div>
 	)
