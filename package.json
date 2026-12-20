@@ -44,25 +44,25 @@
 		"storybook:build": "pnpm --filter @repo/ui build-storybook"
 	},
 	"devDependencies": {
-		"@commitlint/cli": "21.2.4",
-		"@commitlint/config-conventional": "21.2.4",
+		"@commitlint/cli": "21.3.0",
+		"@commitlint/config-conventional": "21.3.0",
 		"@ianvs/prettier-plugin-sort-imports": "4.7.1",
 		"@repo/eslint-config": "workspace:*",
 		"@repo/typescript-config": "workspace:*",
-		"@typescript-eslint/eslint-plugin": "8.72.2",
-		"@typescript-eslint/parser": "8.72.2",
+		"@typescript-eslint/eslint-plugin": "8.76.0",
+		"@typescript-eslint/parser": "8.76.0",
 		"cross-env": "10.1.0",
 		"eslint": "9.39.5",
 		"husky": "9.1.7",
-		"lint-staged": "17.6.0",
-		"markdownlint-cli2": "0.24.1",
-		"prettier": "3.10.1",
-		"turbo": "2.11.11",
+		"lint-staged": "17.7.0",
+		"markdownlint-cli2": "0.24.2",
+		"prettier": "3.10.3",
+		"turbo": "2.11.14",
 		"typescript": "npm:@typescript/typescript6@6.0.2",
-		"typescript-eslint": "8.72.2",
-		"@typescript/native": "npm:typescript@7.0.2"
+		"typescript-eslint": "8.76.0",
+		"typescript-cli": "npm:typescript@7.0.2"
 	},
-	"packageManager": "pnpm@12.21.0",
+	"packageManager": "pnpm@12.29.0",
 	"engines": {
 		"node": "24.x"
 	}
