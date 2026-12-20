@@ -11,7 +11,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 	Drawer,
-	DrawerContent,
 	DrawerDescription,
 	DrawerHeader,
 	DrawerTitle,
@@ -23,6 +22,8 @@ import {
 	useMediaQuery,
 } from '@repo/ui'
 import { X } from '@repo/ui/icons'
+
+import { MobileDrawerContent } from '@/shared/ui/mobile-drawer-content'
 
 const subscribe = () => () => undefined
 const clientReady = () => true
@@ -79,13 +80,13 @@ export function TaskDialog({
 	const preventDrawerDismiss = (event: Event) => {
 		if (
 			contentRef.current?.querySelector(
-				'[data-slot=calendar-overlay], [data-slot=select-content], [data-slot=select-trigger][aria-expanded=true]',
+				'[data-slot=popover-overlay], [data-slot=select-content], [data-slot=select-trigger][aria-expanded=true]',
 			)
 		)
 			event.preventDefault()
 	}
 	const Root = desktop ? Dialog : mobile ? Drawer : Sheet
-	const Content = desktop ? DialogContent : mobile ? DrawerContent : SheetContent
+	const Content = desktop ? DialogContent : mobile ? MobileDrawerContent : SheetContent
 	const Header = desktop ? DialogHeader : mobile ? DrawerHeader : SheetHeader
 	const Title = desktop ? DialogTitle : mobile ? DrawerTitle : SheetTitle
 	const Description = desktop
@@ -107,17 +108,14 @@ export function TaskDialog({
 				{...(!mobile ? { showCloseButton: form } : {})}
 				className={cn(
 					'grid grid-cols-1 gap-0 overflow-hidden bg-popover p-0',
-					mobileForm
-						? 'grid-rows-[auto_auto_minmax(0,1fr)]'
-						: mobile
-							? 'grid-rows-[auto_auto_minmax(0,1fr)_auto]'
-							: form
-								? 'grid-rows-[auto_minmax(0,1fr)]'
-								: 'grid-rows-[auto_minmax(0,1fr)_auto]',
+					!mobile &&
+						(form
+							? 'grid-rows-[auto_minmax(0,1fr)]'
+							: 'grid-rows-[auto_minmax(0,1fr)_auto]'),
 					desktop
 						? 'max-h-[calc(100dvh-2rem)]'
 						: mobile
-							? 'w-full data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-[calc(100dvh-72px)] data-[vaul-drawer-direction=bottom]:rounded-t-2xl [&>div:first-child]:my-2.5 [&>div:first-child]:w-9 [&>div:first-child]:bg-muted-foreground/40'
+							? 'w-full data-[vaul-drawer-direction=bottom]:rounded-t-2xl [&>div:first-child]:my-2.5 [&>div:first-child]:w-9 [&>div:first-child]:bg-muted-foreground/40'
 							: 'h-dvh w-full sm:max-w-[640px]',
 					desktop && (form ? 'sm:max-w-[800px]' : 'sm:max-w-[1040px]'),
 				)}

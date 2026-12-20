@@ -80,7 +80,10 @@ export function ArchiveBoardDialog({
 			>
 				<X aria-hidden className='size-5' />
 			</Button>
-			<div className='min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-7 sm:px-7'>
+			<div
+				data-drawer-body={mobile || undefined}
+				className='min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-7 sm:px-7'
+			>
 				<div className='space-y-1'>
 					<p className='text-lg leading-7 font-semibold break-words'>{boardName}</p>
 					<p className='text-sm leading-5 text-muted-foreground'>

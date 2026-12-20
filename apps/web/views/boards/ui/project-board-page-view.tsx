@@ -109,6 +109,7 @@ function ProjectBoardContent({
 		setGrouping,
 	} = useProjectBoardFilters()
 	const searchInput = useRef<HTMLInputElement>(null)
+	const columnViewport = useRef<HTMLDivElement>(null)
 	const clearFilters = () => {
 		resetFilters()
 		searchInput.current?.focus()
@@ -295,6 +296,35 @@ function ProjectBoardContent({
 			/>
 		) : undefined
 
+	const boardStatus = (
+		<>
+			{refreshFailed && (
+				<div
+					role='alert'
+					className='flex flex-wrap items-center gap-2 text-sm text-destructive'
+				>
+					<p>Не удалось обновить доску. Показаны предыдущие данные.</p>
+					<Button variant='outline' size='sm' onClick={onRetry}>
+						Повторить
+					</Button>
+				</div>
+			)}
+			{columns.length === 0 && (
+				<EmptyState
+					headingLevel='h2'
+					className='mx-auto'
+					title='На доске пока нет колонок'
+					description='Добавьте колонку, чтобы распределять задачи по этапам.'
+				/>
+			)}
+			{moveTask.isPending && (
+				<span role='status' className='sr-only'>
+					Сохраняем положение задачи
+				</span>
+			)}
+		</>
+	)
+
 	return (
 		<>
 			{!mobile && (
@@ -352,92 +382,81 @@ function ProjectBoardContent({
 					/>
 				</>
 			)}
-			{mobile && (
-				<div className='flex shrink-0 flex-col gap-3.5 px-4 pt-[18px] pb-3.5'>
-					{renderHeader(
-						undefined,
-						undefined,
-						<MobileBoardViewMenu
-							grouping={grouping}
-							onGroupingChange={setGrouping}
-							canManage={canManage}
-							onConfigureBoard={() => setEditor({})}
-							disabled={isMutating || moveTask.isPending}
-						/>,
+			{mobile ? (
+				<div className='flex min-h-0 flex-1 flex-col overflow-y-auto'>
+					<div className='flex shrink-0 flex-col gap-3.5 px-4 pt-[18px] pb-3.5'>
+						{renderHeader(
+							undefined,
+							undefined,
+							<MobileBoardViewMenu
+								grouping={grouping}
+								onGroupingChange={setGrouping}
+								canManage={canManage}
+								onConfigureBoard={() => setEditor({})}
+								disabled={isMutating || moveTask.isPending}
+							/>,
+						)}
+						<MobileBoardToolbar
+							filters={filters}
+							onChange={updateFilters}
+							onReset={clearFilters}
+							searchRef={searchInput}
+							assigneeOptions={assigneeOptions}
+							assigneesPending={membersQuery.isPending}
+							assigneesError={membersQuery.isError}
+							onRetryAssignees={() => {
+								void membersQuery.refetch()
+							}}
+							currentUserId={currentUserId}
+							boardName={view.board.name}
+							columns={columns}
+							pendingTasks={pendingTasks}
+							selectedColumnId={selectedColumn?.id}
+							now={now}
+							resultText={
+								refreshing ? 'Обновляем · пока показаны предыдущие данные' : undefined
+							}
+						/>
+					</div>
+					{boardStatus}
+					{selectedColumn && (
+						<div ref={columnViewport} className='min-h-0 flex-1 [container-type:size]'>
+							<MobileBoardColumn
+								column={selectedColumn}
+								totalTasks={
+									columns.find((column) => column.id === selectedColumn.id)?.tasks.length
+								}
+								pendingTasks={visiblePendingTasks}
+								grouping={grouping}
+								lanes={lanes}
+								onOpenTask={taskDialog.open}
+								onCreateTask={() => openCreateForm(selectedColumn.id)}
+								onConfigure={
+									canManage ? () => setEditor({ columnId: selectedColumn.id }) : undefined
+								}
+								onClearFilters={clearFilters}
+								hasFilters={hasProjectBoardFilters(effectiveFilters)}
+								emptyState={emptyState}
+								disabled={isMutating || moveTask.isPending}
+							/>
+						</div>
 					)}
-					<MobileBoardToolbar
-						filters={filters}
-						onChange={updateFilters}
-						onReset={clearFilters}
-						searchRef={searchInput}
-						assigneeOptions={assigneeOptions}
-						assigneesPending={membersQuery.isPending}
-						assigneesError={membersQuery.isError}
-						onRetryAssignees={() => {
-							void membersQuery.refetch()
-						}}
-						currentUserId={currentUserId}
-						boardName={view.board.name}
-						columns={columns}
-						pendingTasks={pendingTasks}
-						selectedColumnId={selectedColumn?.id}
-						now={now}
-						resultText={
-							refreshing ? 'Обновляем · пока показаны предыдущие данные' : undefined
-						}
-					/>
 				</div>
-			)}
-			{refreshFailed && (
-				<div
-					role='alert'
-					className='flex flex-wrap items-center gap-2 text-sm text-destructive'
-				>
-					<p>Не удалось обновить доску. Показаны предыдущие данные.</p>
-					<Button variant='outline' size='sm' onClick={onRetry}>
-						Повторить
-					</Button>
-				</div>
-			)}
-			{columns.length === 0 && (
-				<EmptyState
-					headingLevel='h2'
-					className='mx-auto'
-					title='На доске пока нет колонок'
-					description='Добавьте колонку, чтобы распределять задачи по этапам.'
-				/>
-			)}
-			{moveTask.isPending && (
-				<span role='status' className='sr-only'>
-					Сохраняем положение задачи
-				</span>
-			)}
-			{mobile && selectedColumn && (
-				<MobileBoardColumn
-					column={selectedColumn}
-					totalTasks={
-						columns.find((column) => column.id === selectedColumn.id)?.tasks.length
-					}
-					pendingTasks={visiblePendingTasks}
-					grouping={grouping}
-					lanes={lanes}
-					onOpenTask={taskDialog.open}
-					onCreateTask={() => openCreateForm(selectedColumn.id)}
-					onConfigure={
-						canManage ? () => setEditor({ columnId: selectedColumn.id }) : undefined
-					}
-					onClearFilters={clearFilters}
-					hasFilters={hasProjectBoardFilters(effectiveFilters)}
-					emptyState={emptyState}
-					disabled={isMutating || moveTask.isPending}
-				/>
+			) : (
+				boardStatus
 			)}
 			{mobile && (
 				<MobileBoardNavigation
 					columns={visibleColumns}
 					pendingTasks={visiblePendingTasks}
 					selectedColumnId={selectedColumn?.id}
-					onSelect={setSelectedColumnId}
+					onSelect={(id) => {
+						setSelectedColumnId(id)
+						// Доступная прокрутка зависит от высоты уже выбранной колонки.
+						requestAnimationFrame(() => {
+							columnViewport.current?.scrollIntoView?.({ block: 'start' })
+						})
+					}}
 					onCreateTask={
 						selectedColumn ? () => openCreateForm(selectedColumn.id) : undefined
 					}
@@ -727,7 +746,7 @@ function ProjectBoardPage({ teamId, projectId, boardId }: ProjectBoardPageViewPr
 					'flex min-h-0 w-full flex-1 flex-col',
 					tabletOrLarger
 						? 'gap-4 overflow-y-auto px-4 py-5 sm:gap-6 sm:px-6'
-						: 'overflow-hidden',
+						: 'overflow-y-auto',
 				)}
 			>
 				{(!selectedBoard || !boardQuery.data || hasError || isLoading) &&

@@ -300,18 +300,18 @@ describe('ProjectBoardsSection', () => {
 			.mockResolvedValueOnce([main, updated])
 			.mockResolvedValueOnce([main])
 		renderSection()
-		fireEvent.click(
-			await screen.findByRole('button', { name: 'Архивировать доску «Поддержка»' }),
-		)
+		const trigger = await screen.findByRole('button', {
+			name: 'Архивировать доску «Поддержка»',
+		})
+		trigger.focus()
+		fireEvent.click(trigger)
 		fireEvent.click(screen.getByRole('button', { name: 'Архивировать доску' }))
 		expect((await screen.findByRole('alert')).textContent).toContain('Доска изменилась')
 		await screen.findByText('Задач: 4')
 		fireEvent.click(screen.getByRole('button', { name: 'Отмена' }))
-		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-		fireEvent.click(
-			screen.getByRole('button', { name: 'Архивировать доску «Поддержка»' }),
-		)
-		expect(screen.getByText('В архив перейдут доска и 4 задачи')).toBeDefined()
+		await waitFor(() => expect(document.activeElement).toBe(trigger))
+		fireEvent.click(trigger)
+		expect(await screen.findByText('В архив перейдут доска и 4 задачи')).toBeDefined()
 		fireEvent.click(screen.getByRole('button', { name: 'Архивировать доску' }))
 		await waitFor(() =>
 			expect(boardsServiceMock.archive).toHaveBeenLastCalledWith(

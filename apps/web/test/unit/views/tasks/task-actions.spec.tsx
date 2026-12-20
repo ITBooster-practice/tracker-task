@@ -840,11 +840,14 @@ describe('shared task details and editing', () => {
 				fireEvent.keyDown(trigger, { key: 'ArrowDown' })
 				const list = await screen.findByRole('listbox')
 				expect(editor.contains(list)).toBe(viewport < 768)
-				fireEvent.click(within(list).getByRole('option', { name: value }))
+				const option = within(list).getByText(value)
+				expect(option.closest('[role="option"]')).not.toBeNull()
+				fireEvent.click(option)
 				await waitFor(() => expect(trigger.textContent).toBe(value))
 			}
 			expect(dueDate).toHaveProperty('value', '15.11.2026')
-			fireEvent.click(screen.getByRole('button', { name: /12 октября 2027/ }))
+			const calendar = within(screen.getByRole('grid'))
+			fireEvent.click(calendar.getByRole('button', { name: /12 октября 2027/ }))
 			expect(dueDate).toHaveProperty('value', '12.10.2027')
 			expect(editor.getAttribute('data-state')).toBe('open')
 			expect(tasksServiceMock.update).not.toHaveBeenCalled()
@@ -1050,26 +1053,35 @@ describe('shared task details and editing', () => {
 		expect(screen.getByText('Контекст')).toBeDefined()
 		expect(tasksServiceMock.delete).not.toHaveBeenCalled()
 	})
-	it('cancels mobile deletion from the drawer header and restores focus', async () => {
-		width = 390
-		details()
-		const deletion = await screen.findByRole('region', { name: 'Удаление задачи' })
-		const trigger = within(deletion).getByRole('button', { name: 'Удалить задачу' })
-		fireEvent.click(trigger)
-		const confirmation = screen.getByRole('group', {
-			name: 'Удалить задачу TT-task-act?',
-		})
-		expect(document.activeElement).toBe(
-			within(confirmation).getByRole('button', { name: 'Отмена' }),
-		)
-		fireEvent.click(
-			screen.getByRole('button', { name: 'Отменить удаление и вернуться к просмотру' }),
-		)
-		await waitFor(() => expect(document.activeElement).toBe(trigger))
-		expect(screen.getByRole('button', { name: 'Редактировать задачу' })).toBeDefined()
-		expect(onClose).not.toHaveBeenCalled()
-		expect(tasksServiceMock.delete).not.toHaveBeenCalled()
-	})
+	it.each([
+		[390, 'Отменить удаление и вернуться к просмотру'],
+		[767, 'Отмена'],
+	] as const)(
+		'replaces the mobile deletion section and restores focus at %i px via %s',
+		async (viewport, cancel) => {
+			width = viewport
+			details()
+			const deletion = await screen.findByRole('region', { name: 'Удаление задачи' })
+			const trigger = within(deletion).getByRole('button', { name: 'Удалить задачу' })
+			fireEvent.click(trigger)
+			const confirmation = screen.getByRole('group', {
+				name: 'Удалить задачу TT-task-act?',
+			})
+			expect(screen.queryByRole('region', { name: 'Удаление задачи' })).toBeNull()
+			expect(screen.getByRole('button', { name: 'Удалить задачу' })).toBe(
+				within(confirmation).getByRole('button', { name: 'Удалить задачу' }),
+			)
+			expect(document.activeElement).toBe(
+				within(confirmation).getByRole('button', { name: 'Отмена' }),
+			)
+			fireEvent.click(screen.getByRole('button', { name: cancel }))
+			await waitFor(() => expect(document.activeElement).toBe(trigger))
+			expect(screen.getByRole('region', { name: 'Удаление задачи' })).toBe(deletion)
+			expect(screen.getByRole('button', { name: 'Редактировать задачу' })).toBeDefined()
+			expect(onClose).not.toHaveBeenCalled()
+			expect(tasksServiceMock.delete).not.toHaveBeenCalled()
+		},
+	)
 	it.each(['trigger', 'listbox'])(
 		'closes the mobile priority picker with Escape from %s and keeps the drawer open',
 		async (target) => {
