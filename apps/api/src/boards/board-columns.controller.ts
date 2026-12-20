@@ -20,10 +20,8 @@ import {
 	ApiOperation,
 	ApiTags,
 } from '@nestjs/swagger'
-import { FEATURE_KEYS } from '@repo/types'
 import { Authorization } from '../auth/decorators/authorization.decorator'
 import { Authorized } from '../auth/decorators/authorized.decorator'
-import { RequireFeatures } from '../feature-flags/feature.guard'
 import { BoardColumnsService } from './board-columns.service'
 import { BoardColumnResponseDto } from './dto/board-response.dto'
 import { type CreateColumnDto, createColumnDtoSchema } from './dto/create-column.dto'
@@ -37,7 +35,6 @@ import { type UpdateColumnDto, updateColumnDtoSchema } from './dto/update-column
 @ApiTags('Board columns')
 @ApiBearerAuth()
 @Authorization()
-@RequireFeatures(FEATURE_KEYS.BOARDS)
 @ApiForbiddenResponse({ description: 'Операция доступна только OWNER и ADMIN команды' })
 @ApiNotFoundResponse({ description: 'Доска или колонка не найдены' })
 @ApiBadRequestResponse({ description: 'Некорректные параметры операции' })

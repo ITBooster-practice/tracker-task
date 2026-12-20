@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
-import { FEATURE_KEYS, type BoardColumn, type BoardListItem } from '@repo/types'
+import type { BoardColumn, BoardListItem } from '@repo/types'
 import { Prisma } from '../../generated/prisma/client'
 import type { Redis } from 'ioredis'
 import type { Server } from 'node:http'
@@ -94,10 +94,6 @@ describe('Board columns (e2e)', () => {
 	})
 
 	beforeEach(async () => {
-		await prisma.featureFlag.update({
-			where: { key: FEATURE_KEYS.BOARDS },
-			data: { enabled: true },
-		})
 		await prisma.task.deleteMany({
 			where: { projectId: { in: [projectId, foreignProjectId] } },
 		})
@@ -782,30 +778,6 @@ describe('Board columns (e2e)', () => {
 		expect(await prisma.task.findUniqueOrThrow({ where: { id: targetTask.id } })).toEqual(
 			targetTask,
 		)
-	})
-
-	it('blocks every column endpoint when its guard denies access', async () => {
-		const board = await createBoard()
-		await prisma.featureFlag.update({
-			where: { key: FEATURE_KEYS.BOARDS },
-			data: { enabled: false },
-		})
-		await request(server)
-			.post(path(board.id))
-			.set('Cookie', ownerCookies)
-			.send({ key: 'KEY', title: 'Title' })
-			.expect(403)
-		await request(server)
-			.patch(`${path(board.id)}/${board.columns[0].id}`)
-			.set('Cookie', ownerCookies)
-			.send({ title: 'Title' })
-			.expect(403)
-		await request(server)
-			.patch(`${path(board.id)}/reorder`)
-			.set('Cookie', ownerCookies)
-			.send({ columnIds: board.columns.map((column) => column.id) })
-			.expect(403)
-		await deleteColumn(board.id, board.columns[0].id, board.columns[1].id, 403)
 	})
 
 	it('publishes all column routes and shared request/response schemas in Swagger', () => {

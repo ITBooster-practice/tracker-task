@@ -22,10 +22,8 @@ import {
 	ApiOperation,
 	ApiTags,
 } from '@nestjs/swagger'
-import { FEATURE_KEYS } from '@repo/types'
 import { Authorization } from '../auth/decorators/authorization.decorator'
 import { Authorized } from '../auth/decorators/authorized.decorator'
-import { RequireFeatures } from '../feature-flags/feature.guard'
 import { BoardsService } from './boards.service'
 import { type ArchiveBoardDto, archiveBoardDtoSchema } from './dto/archive-board.dto'
 import { BoardListItemResponseDto } from './dto/board-response.dto'
@@ -35,7 +33,6 @@ import { type UpdateBoardDto, updateBoardDtoSchema } from './dto/update-board.dt
 
 @ApiTags('Boards')
 @ApiBearerAuth()
-@RequireFeatures(FEATURE_KEYS.BOARDS)
 @Authorization()
 @ApiForbiddenResponse({ description: 'Нет доступа к команде или операции' })
 @ApiNotFoundResponse({ description: 'Проект или доска не найдены в указанной области' })

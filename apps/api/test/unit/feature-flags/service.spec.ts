@@ -10,7 +10,7 @@ import { FeatureFlagsService } from '../../../src/feature-flags/feature-flags.se
 
 const base = {
 	id: 'flag',
-	key: 'boards',
+	key: 'backlog',
 	enabled: false,
 	updatedAt: new Date('2026-10-10T00:00:00Z'),
 }
@@ -45,7 +45,7 @@ describe('Feature flag transactions', () => {
 				...base,
 				enabled: true,
 				updatedAt: base.updatedAt.toISOString(),
-				connectedFeature: 'Доски',
+				connectedFeature: 'Бэклог',
 			},
 		})
 		expect(prisma.featureFlag.update).toHaveBeenCalledWith({
@@ -113,7 +113,7 @@ describe('Feature flag transactions', () => {
 		expect(await service.snapshot()).toEqual({
 			version: 4,
 			flags: [
-				{ key: 'boards', enabled: true, updatedAt: base.updatedAt.toISOString() },
+				{ key: 'backlog', enabled: true, updatedAt: base.updatedAt.toISOString() },
 				{ key: 'old-key', enabled: false, updatedAt: base.updatedAt.toISOString() },
 			],
 		})
@@ -125,7 +125,7 @@ describe('Feature flag transactions', () => {
 		const { service, prisma } = setup()
 		prisma.featureFlag.findMany.mockResolvedValue([base, { ...base, key: 'old-key' }])
 		expect((await service.list()).flags).toEqual([
-			{ ...base, updatedAt: base.updatedAt.toISOString(), connectedFeature: 'Доски' },
+			{ ...base, updatedAt: base.updatedAt.toISOString(), connectedFeature: 'Бэклог' },
 			{
 				...base,
 				key: 'old-key',

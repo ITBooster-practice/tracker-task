@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
-import { FEATURE_KEYS, type BoardListItem, type UpdateBoard } from '@repo/types'
+import type { BoardListItem, UpdateBoard } from '@repo/types'
 import type { Server } from 'node:http'
 import type { Redis } from 'ioredis'
 import request from 'supertest'
@@ -91,10 +91,6 @@ describe('Boards (e2e)', () => {
 	})
 
 	beforeEach(async () => {
-		await prisma.featureFlag.update({
-			where: { key: FEATURE_KEYS.BOARDS },
-			data: { enabled: true },
-		})
 		await prisma.task.deleteMany({
 			where: { projectId: { in: [projectId, otherProjectId] } },
 		})
@@ -784,36 +780,6 @@ describe('Boards (e2e)', () => {
 		expect(await prisma.task.findUniqueOrThrow({ where: { id: task.id } })).toMatchObject(
 			{ boardColumnId: board.columns[0].id, title: 'Keep this task' },
 		)
-	})
-
-	it('blocks every board route when the feature is disabled', async () => {
-		const board = await createBoard()
-		await prisma.featureFlag.update({
-			where: { key: FEATURE_KEYS.BOARDS },
-			data: { enabled: false },
-		})
-		const denied = await request(server)
-			.get(path())
-			.set('Cookie', ownerCookies)
-			.expect(403)
-		expect(denied.body).toMatchObject({
-			code: 'FEATURE_DISABLED',
-			key: FEATURE_KEYS.BOARDS,
-		})
-		await request(server)
-			.post(path())
-			.set('Cookie', ownerCookies)
-			.send({ name: 'Disabled' })
-			.expect(403)
-		await request(server)
-			.patch(`${path()}/${board.id}`)
-			.set('Cookie', ownerCookies)
-			.send({ name: 'Disabled' })
-			.expect(403)
-		await request(server)
-			.delete(`${path()}/${board.id}`)
-			.set('Cookie', ownerCookies)
-			.expect(403)
 	})
 
 	it.each([false, true])(

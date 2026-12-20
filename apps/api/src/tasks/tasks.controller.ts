@@ -1,5 +1,3 @@
-import { RequireFeatures } from '../feature-flags/feature.guard'
-import { FEATURE_KEYS } from '@repo/types'
 import {
 	Body,
 	Controller,
@@ -48,7 +46,6 @@ import {
 } from './dto/task-labels-query.dto'
 import { TasksService } from './tasks.service'
 
-@RequireFeatures(FEATURE_KEYS.TASKS)
 @ApiTags('Tasks')
 @ApiBearerAuth()
 @Authorization()
@@ -100,7 +97,6 @@ export class TasksController {
 	@ApiBadRequestResponse({ description: 'Некорректный boardId' })
 	@ApiNotFoundResponse({ description: 'Проект или доска не найдены' })
 	@ApiForbiddenResponse({ description: 'Вы не являетесь участником этой команды' })
-	@RequireFeatures(FEATURE_KEYS.BOARDS)
 	@Get('board')
 	getBoard(
 		@Param('teamId') teamId: string,

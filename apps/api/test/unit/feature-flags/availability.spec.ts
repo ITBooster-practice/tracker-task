@@ -9,7 +9,7 @@ describe('Feature availability', () => {
 		async (flag) => {
 			const prisma = { featureFlag: { findUnique: vi.fn().mockResolvedValue(flag) } }
 			const service = new FeatureFlagsService(prisma as unknown as PrismaService)
-			await expect(service.requireEnabled('boards')).rejects.toThrow(ForbiddenException)
+			await expect(service.requireEnabled('backlog')).rejects.toThrow(ForbiddenException)
 			expect(prisma.featureFlag.findUnique).toHaveBeenCalled()
 		},
 	)
@@ -29,7 +29,7 @@ describe('Feature availability', () => {
 		}
 		expect(
 			await new FeatureFlagsService(prisma as unknown as PrismaService).isEnabled(
-				'boards',
+				'backlog',
 			),
 		).toBe(true)
 	})
@@ -39,7 +39,7 @@ describe('Feature availability', () => {
 		}
 		await expect(
 			new FeatureFlagsService(prisma as unknown as PrismaService).requireEnabled(
-				'boards',
+				'backlog',
 			),
 		).rejects.toThrow('DB unavailable')
 	})
