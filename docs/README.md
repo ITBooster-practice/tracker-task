@@ -188,6 +188,7 @@ Self-hosted трекер, который можно развернуть на с
 - [Mail](./backend/mail.md) — SMTP/Resend, переключение dev↔prod
 - [Teams](./backend/teams/) — модуль команд и приглашений
 - [Schedule](./backend/schedule.md)
+- [Доски и колонки](./backend/boards.md) — контракт и управление структурой доски
 - [E2E тесты](./backend/test/)
 
 ### Frontend

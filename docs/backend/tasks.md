@@ -17,6 +17,7 @@
 **Ключевые ограничения схемы:**
 
 - `Task.projectId` → `Project.id` (`onDelete: Cascade`)
+- `Task.boardColumnId` обязателен; составная связь `(boardColumnId, projectId)` → `BoardColumn(id, projectId)` исключает колонку чужого проекта. Удаление занятой колонки блокируется внешним ключом (`onDelete: NoAction`). Управление колонками и их безопасное удаление описаны в [контрактах досок](./boards.md).
 - `Task.position` — целое число, индексируется вместе с `projectId` и `status`: `@@index([projectId, status, position])`
 - `Task.status` по умолчанию `TODO`; `Task.priority` по умолчанию `MEDIUM`
 - `Task.assigneeId` и `Task.dueDate` — необязательные поля
