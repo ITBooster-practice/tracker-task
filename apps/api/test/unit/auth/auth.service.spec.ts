@@ -3,7 +3,7 @@ import {
 	NotFoundException,
 	UnauthorizedException,
 } from '@nestjs/common'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthService } from '../../../src/auth/auth.service'
 import {
@@ -57,6 +57,53 @@ describe('AuthService', () => {
 		mail = createMailMock()
 
 		service = new AuthService(prisma, config, jwt, redis, mail)
+	})
+
+	describe('параметры cookies сессии', () => {
+		afterEach(() => vi.unstubAllEnvs())
+
+		it.each([
+			{ mode: 'development', configured: 'localhost', domain: undefined, secure: false },
+			{
+				mode: 'development',
+				configured: 'dev.example.test',
+				domain: 'dev.example.test',
+				secure: false,
+			},
+			{
+				mode: 'production',
+				configured: 'example.test',
+				domain: 'example.test',
+				secure: true,
+			},
+		])(
+			'$mode, COOKIE_DOMAIN=$configured',
+			async ({ mode, configured, domain, secure }) => {
+				vi.stubEnv('NODE_ENV', mode)
+				vi.stubEnv('COOKIE_DOMAIN', configured)
+				const auth = new AuthService(prisma, createConfigMock(), jwt, redis, mail)
+				prisma.user.findUnique.mockResolvedValue(STORED_USER)
+				vi.mocked(verify).mockResolvedValue(true as never)
+				await auth.login(res, LOGIN_DTO)
+				await auth.logout(createReqMock(), res)
+
+				const options = expect.objectContaining({
+					domain,
+					secure,
+					httpOnly: true,
+					sameSite: secure ? 'strict' : 'lax',
+					path: '/',
+				})
+				for (const name of ['accessToken', 'refreshToken']) {
+					expect(res.cookie).toHaveBeenCalledWith(
+						name,
+						expect.stringMatching(/.+/),
+						options,
+					)
+					expect(res.cookie).toHaveBeenCalledWith(name, '', options)
+				}
+			},
+		)
 	})
 
 	// ── register ──────────────────────────────────────────────────────────────
