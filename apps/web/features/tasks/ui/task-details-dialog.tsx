@@ -395,6 +395,7 @@ export function TaskDetailsDialog({
 			}
 		>
 			<div
+				data-drawer-body={mobile || undefined}
 				className={cn(
 					'min-h-0 min-w-0 overflow-y-auto',
 					mobile ? 'overscroll-contain p-4' : 'px-6 py-7 sm:px-7',
@@ -428,6 +429,7 @@ export function TaskDetailsDialog({
 						{!desktop && <TaskSystemDates task={task} />}
 						{mobile && deleteAction && (
 							<section
+								hidden={confirmingDeletion}
 								aria-labelledby='task-delete-section-title'
 								className='space-y-2.5 border-t border-border pt-4'
 							>

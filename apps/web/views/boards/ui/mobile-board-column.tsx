@@ -79,7 +79,9 @@ export function MobileBoardColumn({
 			key={column.id}
 			aria-labelledby={`${id}-column`}
 			className={cn(
-				'min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-5',
+				'h-full overflow-y-auto px-4 pt-4 pb-5',
+				// Если не помещаются заголовок и карточка, прокручиваем колонку вместе с фильтрами.
+				'[@container(height<16rem)]:h-auto [@container(height<16rem)]:overflow-visible',
 				emptyState && 'flex flex-col',
 			)}
 		>

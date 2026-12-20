@@ -9,7 +9,6 @@ import {
 	cn,
 	Drawer,
 	DrawerClose,
-	DrawerContent,
 	DrawerDescription,
 	DrawerFooter,
 	DrawerHeader,
@@ -17,6 +16,8 @@ import {
 	Input,
 } from '@repo/ui'
 import { Clock3, Search, SlidersHorizontal, User, UserRoundX, X } from '@repo/ui/icons'
+
+import { MobileDrawerContent } from '@/shared/ui/mobile-drawer-content'
 
 import {
 	BOARD_FILTER_ALL,
@@ -264,8 +265,8 @@ export function MobileBoardToolbar({
 					setOpen(nextOpen)
 				}}
 			>
-				<DrawerContent
-					className='min-h-0 bg-popover data-[vaul-drawer-direction=bottom]:max-h-[calc(100dvh-72px)] [&>div:first-child]:mt-2 [&>div:first-child]:w-9'
+				<MobileDrawerContent
+					className='[&>div:first-child]:mt-2 [&>div:first-child]:w-9'
 					onCloseAutoFocus={(event) => {
 						event.preventDefault()
 						filterButton.current?.focus()
@@ -308,7 +309,7 @@ export function MobileBoardToolbar({
 							меняет фильтры доски.
 						</DrawerDescription>
 					</DrawerHeader>
-					<div className='min-h-0 overflow-y-auto p-4'>
+					<div data-drawer-body className='min-h-0 overflow-y-auto p-4'>
 						<div className='space-y-4'>
 							<p className='text-sm leading-5 text-muted-foreground'>
 								Для всех колонок «{boardName}»
@@ -463,7 +464,7 @@ export function MobileBoardToolbar({
 							Изменения применятся по нажатию кнопки
 						</p>
 					</DrawerFooter>
-				</DrawerContent>
+				</MobileDrawerContent>
 			</Drawer>
 		</section>
 	)

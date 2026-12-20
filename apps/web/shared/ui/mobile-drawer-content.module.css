@@ -1,0 +1,49 @@
+.viewport {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	overflow: clip;
+}
+
+.viewport > [data-slot='drawer-header'],
+.viewport > footer {
+	flex-shrink: 0;
+	overflow-wrap: anywhere;
+}
+
+.viewport[data-compact] {
+	display: block;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.viewport[data-compact] > form {
+	display: contents;
+}
+
+.viewport[data-compact] [data-drawer-body] {
+	overflow: visible;
+}
+
+.viewport[data-pinned] :is(footer, [data-slot='drawer-footer']) {
+	position: sticky;
+	bottom: 0;
+	z-index: 1;
+	background-color: var(--popover);
+}
+
+.drawer[data-vaul-drawer-direction='bottom'] {
+	--drawer-top-gap: clamp(12px, var(--drawer-height, 100dvh) - 30rem, 72px);
+
+	margin-top: 0;
+	height: auto !important;
+	max-height: calc(var(--drawer-height, 100dvh) - var(--drawer-top-gap));
+}
+
+/* Иначе Vaul привязывает фиксированный фон и центр окна к границам панели. */
+.drawer:has([data-slot='popover-content'][data-centered]) {
+	will-change: auto;
+	transform: none !important;
+}

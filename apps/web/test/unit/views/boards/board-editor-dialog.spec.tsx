@@ -417,6 +417,37 @@ it('оставляет новую колонку раскрытым чернов
 	expect(boardsServiceMock.update).not.toHaveBeenCalled()
 })
 
+it.each([767, 768])(
+	'размещает палитру внутри области прокрутки только у нижней панели при ширине %spx',
+	async (width) => {
+		vi.stubGlobal('matchMedia', (query: string) => ({
+			matches: query === '(max-width: 767px)' && width < 768,
+			addEventListener: vi.fn(),
+			removeEventListener: vi.fn(),
+		}))
+		const onClose = renderEditor()
+		const editor = screen.getByRole('dialog', { name: 'Настроить доску' })
+		const trigger = screen.getByRole('button', { name: 'Изменить цвет колонки «To do»' })
+		await click(trigger)
+		const palette = screen.getByRole('dialog', { name: 'Цвет колонки' })
+		expect(editor.contains(palette)).toBe(width < 768)
+		expect(palette.hasAttribute('data-centered')).toBe(width < 768)
+		expect(Boolean(document.querySelector('[data-slot=popover-overlay]'))).toBe(
+			width < 768,
+		)
+		if (width < 768) {
+			expect(palette.hasAttribute('data-vaul-no-drag')).toBe(true)
+			await keyDown(
+				within(palette).getByRole('button', { name: 'Закрыть палитру' }),
+				'Escape',
+			)
+			await waitFor(() => expect(trigger.getAttribute('aria-expanded')).toBe('false'))
+			expect(editor.getAttribute('data-state')).toBe('open')
+			expect(onClose).not.toHaveBeenCalled()
+		}
+	},
+)
+
 it('закрывает палитру без изменения выбранного цвета', async () => {
 	boardsServiceMock.update.mockResolvedValue(createBoardListItemFixture())
 	renderEditor()
@@ -976,7 +1007,17 @@ it.each([
 			'disabled',
 			true,
 		)
-		await click(commands(source).getByRole('button', { name: action }))
+		const command = commands(source).getByRole('button', { name: action })
+		const row = command.closest('[role="group"]')!.parentElement!
+		const scrollIntoView = vi.fn()
+		row.scrollIntoView = scrollIntoView
+		command.setPointerCapture = vi.fn()
+		fireEvent.pointerDown(command, { pointerType: 'touch' })
+		fireEvent.focus(command)
+		expect(scrollIntoView).not.toHaveBeenCalled()
+		fireEvent.pointerUp(command, { pointerType: 'touch' })
+		await click(command)
+		expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
 		expect(boardsServiceMock.update).not.toHaveBeenCalled()
 		await save()
 		await waitFor(() => expect(boardsServiceMock.update).toHaveBeenCalledOnce())

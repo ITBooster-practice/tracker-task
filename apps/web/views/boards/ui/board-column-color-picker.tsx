@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 
 import type { BoardColumnColor } from '@repo/types'
 import {
@@ -32,6 +32,8 @@ export function ColumnColorPicker({
 	onChange: (color: BoardColumnColor) => void
 }) {
 	const mobile = useMediaQuery('(max-width: 767px)')
+	const triggerRef = useRef<HTMLButtonElement>(null)
+	const [portalContainer, setPortalContainer] = useState<HTMLElement>()
 	const [open, setOpen] = useState(false)
 	const headingId = useId()
 	const descriptionId = useId()
@@ -39,9 +41,23 @@ export function ColumnColorPicker({
 	const currentColor = columnColors[column.color]
 
 	return (
-		<Popover open={open} onOpenChange={setOpen}>
+		<Popover
+			modal={mobile}
+			open={open}
+			onOpenChange={(next) => {
+				if (next && mobile) {
+					// Drawer блокирует прокрутку за своими пределами, включая порталы в body.
+					setPortalContainer(
+						triggerRef.current?.closest<HTMLElement>('[data-slot=drawer-content]') ??
+							undefined,
+					)
+				}
+				setOpen(next)
+			}}
+		>
 			<PopoverTrigger asChild>
 				<Button
+					ref={triggerRef}
 					id={id}
 					type='button'
 					variant='outline'
@@ -71,11 +87,17 @@ export function ColumnColorPicker({
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent
-				align={mobile ? 'start' : 'end'}
+				centered={mobile}
+				portalContainer={mobile ? portalContainer : undefined}
+				data-vaul-no-drag={mobile || undefined}
+				onEscapeKeyDown={(event) => {
+					if (mobile && event.defaultPrevented) setOpen(false)
+				}}
+				align='end'
 				collisionPadding={16}
 				aria-labelledby={headingId}
 				aria-describedby={descriptionId}
-				className='flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-4 rounded-[var(--radius-control)] p-4 max-md:pointer-events-auto'
+				className='flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-4 rounded-[var(--radius-control)] p-4'
 			>
 				<div className='space-y-1'>
 					<div className='flex items-center justify-between gap-3'>

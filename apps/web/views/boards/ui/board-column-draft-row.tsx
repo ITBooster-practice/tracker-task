@@ -90,6 +90,8 @@ export function ColumnDraftRow({
 	const [editing, setEditing] = useState(!column.title && !column.isNew)
 	const input = useRef<HTMLInputElement>(null)
 	const row = useRef<HTMLDivElement>(null)
+	const mobilePosition = mobile ? position : null
+	const previousMobilePosition = useRef<number | null>(null)
 	const originalTitle = useRef(column.title)
 	const fieldId = useId()
 	const errorId = `${fieldId}-error`
@@ -120,8 +122,13 @@ export function ColumnDraftRow({
 	})
 
 	useEffect(() => {
-		if (selected) row.current?.scrollIntoView?.({ block: 'nearest' })
-	}, [selected])
+		// На телефоне прокручиваем к колонке при открытии и перемещении.
+		// Прокрутка при выборе сдвигает кнопку между касанием и кликом.
+		const reveal =
+			mobilePosition === null || previousMobilePosition.current !== mobilePosition
+		previousMobilePosition.current = mobilePosition
+		if (selected && reveal) row.current?.scrollIntoView?.({ block: 'nearest' })
+	}, [mobilePosition, selected])
 
 	useEffect(() => {
 		if (!editing && !isNew) return
@@ -238,7 +245,9 @@ export function ColumnDraftRow({
 								}}
 							/>
 						</div>
-						<div className='min-w-0 space-y-1.5'>
+						<div
+							className={mobile ? 'flex min-w-0 flex-col gap-1.5' : 'min-w-0 space-y-1.5'}
+						>
 							<Label htmlFor={`${fieldId}-color`} className='leading-5'>
 								Цвет
 							</Label>
@@ -348,7 +357,7 @@ export function ColumnDraftRow({
 						/>
 						<Button
 							type='button'
-							variant='ghost'
+							variant={mobile ? 'outline' : 'ghost'}
 							size='icon'
 							className={cn(
 								'max-md:w-auto max-md:min-w-0 max-md:flex-1 max-md:gap-2 max-md:px-2.5 max-md:font-normal max-md:text-muted-foreground max-md:[&_svg]:size-5',

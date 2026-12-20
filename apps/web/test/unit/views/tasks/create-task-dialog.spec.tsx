@@ -240,8 +240,9 @@ describe('task creation', () => {
 		const drawer = screen.getByRole('dialog')
 		const trigger = screen.getByRole('button', { name: 'Выбрать дату' })
 		fireEvent.click(trigger)
-		await within(drawer).findByRole('dialog', { name: 'Календарь' })
-		expect(drawer.querySelector('[data-slot=calendar-overlay]')).not.toBeNull()
+		const calendar = await within(drawer).findByRole('dialog', { name: 'Календарь' })
+		expect(calendar.hasAttribute('data-centered')).toBe(true)
+		expect(drawer.querySelector('[data-slot=popover-overlay]')).not.toBeNull()
 		const backdrop = document.querySelector('[data-slot=drawer-overlay]')!
 		fireEvent.pointerDown(backdrop, { pointerType: 'touch', button: 0 })
 		fireEvent.pointerUp(backdrop, { pointerType: 'touch', button: 0 })

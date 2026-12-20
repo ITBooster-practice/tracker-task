@@ -298,6 +298,41 @@ describe('ProjectBoardPageView', () => {
 		vi.useRealTimers()
 	})
 
+	it('оставляет навигацию и создание вне прокрутки фильтров и выбранной колонки', async () => {
+		vi.stubGlobal('matchMedia', () => ({
+			matches: false,
+			addEventListener() {},
+			removeEventListener() {},
+		}))
+		tasksServiceMock.getBoard.mockResolvedValue(movableView())
+		render(<ProjectBoardPageView teamId='team-1' projectId='project-1' />, {
+			wrapper: Wrapper,
+		})
+
+		const filters = await screen.findByRole('region', { name: 'Фильтры доски' })
+		const scrollArea = filters.closest('.overflow-y-auto')
+		const column = screen.getByRole('region', { name: 'Работа из API' })
+		const navigation = screen.getByRole('navigation', { name: 'Колонки доски' })
+		expect(scrollArea?.contains(column)).toBe(true)
+		expect(scrollArea?.contains(navigation)).toBe(false)
+		expect(scrollArea?.contains(screen.getByRole('button', { name: 'Задача' }))).toBe(
+			false,
+		)
+
+		const viewport = column.parentElement!
+		const scrollIntoView = vi.fn(() =>
+			within(viewport).queryByRole('region', { name: 'Готово' }),
+		)
+		Object.defineProperty(viewport, 'scrollIntoView', {
+			value: scrollIntoView,
+		})
+		fireEvent.click(within(navigation).getByRole('button', { name: 'Готово: 0 задач' }))
+		await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' }))
+		expect(scrollIntoView).toHaveReturnedWith(
+			screen.getByRole('region', { name: 'Готово' }),
+		)
+	})
+
 	it('на мобильном показывает одну колонку и создаёт задачу в выбранной колонке', async () => {
 		vi.stubGlobal('matchMedia', () => ({
 			matches: false,

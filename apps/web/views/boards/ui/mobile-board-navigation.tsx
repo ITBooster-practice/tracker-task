@@ -7,7 +7,6 @@ import {
 	cn,
 	Drawer,
 	DrawerClose,
-	DrawerContent,
 	DrawerDescription,
 	DrawerHeader,
 	DrawerTitle,
@@ -25,6 +24,8 @@ import {
 	Plus,
 	X,
 } from '@repo/ui/icons'
+
+import { MobileDrawerContent } from '@/shared/ui/mobile-drawer-content'
 
 import { formatBoardTaskCount } from '../model/task-count'
 import type { BoardColumn, PendingBoardTask } from '../model/types'
@@ -161,7 +162,7 @@ export function MobileBoardNavigation({
 									<span className='text-xs font-normal leading-4'>Ещё</span>
 								</Button>
 							</DrawerTrigger>
-							<DrawerContent className='min-h-0 bg-popover data-[vaul-drawer-direction=bottom]:max-h-[calc(100dvh-72px)] [&>div:first-child]:mt-2 [&>div:first-child]:w-9'>
+							<MobileDrawerContent className='[&>div:first-child]:mt-2 [&>div:first-child]:w-9'>
 								<DrawerHeader className='shrink-0 border-b border-border p-4 text-left'>
 									<div className='flex min-w-0 items-center gap-3'>
 										<DrawerTitle className='flex-1 text-[22px] font-semibold leading-7'>
@@ -182,7 +183,10 @@ export function MobileBoardNavigation({
 										Выберите колонку, чтобы показать её задачи.
 									</DrawerDescription>
 								</DrawerHeader>
-								<div className='min-h-0 space-y-2 overflow-y-auto p-4 pb-[max(20px,env(safe-area-inset-bottom))]'>
+								<div
+									data-drawer-body
+									className='min-h-0 space-y-2 overflow-y-auto p-4 pb-[max(20px,env(safe-area-inset-bottom))]'
+								>
 									{otherColumns.map((column) => {
 										const selected = column.id === selectedColumnId
 										const Icon =
@@ -213,7 +217,7 @@ export function MobileBoardNavigation({
 										)
 									})}
 								</div>
-							</DrawerContent>
+							</MobileDrawerContent>
 						</Drawer>
 					)}
 				</div>

@@ -28,7 +28,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 	Drawer,
-	DrawerContent,
 	DrawerDescription,
 	DrawerHeader,
 	DrawerTitle,
@@ -49,6 +48,7 @@ import { Archive, Plus, X } from '@repo/ui/icons'
 
 import { useArchiveBoard, useCreateBoard, useUpdateBoard } from '@/shared/api/use-boards'
 import { isApiError } from '@/shared/lib/api/utils'
+import { MobileDrawerContent } from '@/shared/ui/mobile-drawer-content'
 
 import {
 	columnDraftDestination,
@@ -157,9 +157,9 @@ function BoardEditorDialogForm({
 	useEffect(() => {
 		if (archiving)
 			requestAnimationFrame(() =>
-				document.getElementById(`${id}-archive-cancel`)?.focus(),
+				document.getElementById(`${id}-archive-cancel`)?.focus({ preventScroll: mobile }),
 			)
-	}, [archiving, id])
+	}, [archiving, id, mobile])
 	const handleArchive = async () => {
 		const board = baseline.current
 		if (submitting.current || !board) return
@@ -324,7 +324,7 @@ function BoardEditorDialogForm({
 		}
 	}
 	const Root = desktop ? Dialog : mobile ? Drawer : Sheet
-	const Content = desktop ? DialogContent : mobile ? DrawerContent : SheetContent
+	const Content = desktop ? DialogContent : mobile ? MobileDrawerContent : SheetContent
 	const Header = desktop ? DialogHeader : mobile ? DrawerHeader : SheetHeader
 	const Title = desktop ? DialogTitle : mobile ? DrawerTitle : SheetTitle
 	const Description = desktop
@@ -345,7 +345,9 @@ function BoardEditorDialogForm({
 		>
 			<Content
 				{...(!desktop && !mobile ? { side: 'right' as const } : {})}
-				{...(!mobile ? { showCloseButton: !archiving } : {})}
+				{...(mobile
+					? { viewportKey: archiving ? 'archive' : 'editor' }
+					: { showCloseButton: !archiving })}
 				onEscapeKeyDown={(event) => {
 					if (mobile && archiving && !submitting.current) {
 						event.preventDefault()
@@ -353,7 +355,8 @@ function BoardEditorDialogForm({
 					}
 					if (
 						event.target instanceof HTMLElement &&
-						event.target.hasAttribute('data-board-column-rename')
+						(event.target.hasAttribute('data-board-column-rename') ||
+							(mobile && event.target.closest('[data-slot=popover-content]')))
 					)
 						event.preventDefault()
 				}}
@@ -363,7 +366,7 @@ function BoardEditorDialogForm({
 							? 'flex max-h-[calc(100dvh-3rem)] flex-col gap-0 overflow-hidden bg-popover p-0 sm:max-w-[600px]'
 							: 'flex max-h-[calc(100dvh-3rem)] flex-col gap-0 overflow-hidden bg-popover p-0 sm:max-w-[780px]'
 						: mobile
-							? 'flex min-h-0 w-full flex-col gap-0 overflow-hidden bg-popover p-0 data-[vaul-drawer-direction=bottom]:max-h-[calc(100dvh-72px)] data-[vaul-drawer-direction=bottom]:rounded-t-[16px] [&>div:first-child]:mt-2.5 [&>div:first-child]:mb-2.5 [&>div:first-child]:w-9 [&>div:first-child]:bg-muted-foreground/40'
+							? 'w-full gap-0 p-0 data-[vaul-drawer-direction=bottom]:rounded-t-[16px] [&>div:first-child]:mt-2.5 [&>div:first-child]:mb-2.5 [&>div:first-child]:w-9 [&>div:first-child]:bg-muted-foreground/40'
 							: 'flex h-dvh w-full flex-col gap-0 overflow-hidden bg-popover p-0 sm:max-w-[640px]'
 				}
 				onCloseAutoFocus={(event) => {
@@ -425,7 +428,10 @@ function BoardEditorDialogForm({
 								void handleSubmit(event)
 							}}
 						>
-							<div className='min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pb-7 max-md:pb-6 sm:px-8 max-md:sm:px-4'>
+							<div
+								data-drawer-body={mobile || undefined}
+								className='min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pb-7 max-md:pb-6 sm:px-8 max-md:sm:px-4'
+							>
 								<div className='space-y-4'>
 									<div className='space-y-2'>
 										<Label htmlFor={`${id}-name`} required>

@@ -8,7 +8,6 @@ import {
 	useState,
 	type ComponentProps,
 } from 'react'
-import { createPortal } from 'react-dom'
 import { CalendarIcon } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { Button } from './button'
@@ -17,7 +16,7 @@ import { CalendarMonthYear, CalendarSelectContainer } from './calendar-month-yea
 import { Collapsible, CollapsibleContent } from './collapsible'
 import { Input } from './input'
 import { Label } from './label'
-import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from './popover'
+import { Popover, PopoverContent, PopoverTrigger } from './popover'
 import { TimePicker } from './time-picker'
 import {
 	displayDay,
@@ -261,22 +260,8 @@ export function DateTimePicker({
 									<CalendarIcon aria-hidden='true' />
 								</Button>
 							</PopoverTrigger>
-							{centerPopover && (
-								<PopoverAnchor className='pointer-events-none fixed bottom-[50dvh] left-1/2 size-0' />
-							)}
-							{centerPopover &&
-								open &&
-								popoverContainer &&
-								createPortal(
-									<div
-										aria-hidden='true'
-										data-slot='calendar-overlay'
-										data-vaul-no-drag
-										className='pointer-events-auto absolute inset-0 z-40 bg-black/10 supports-backdrop-filter:backdrop-blur-xs'
-									/>,
-									popoverContainer,
-								)}
 							<PopoverContent
+								centered={centerPopover}
 								aria-label={centerPopover ? 'Календарь' : undefined}
 								portalContainer={popoverContainer}
 								data-vaul-no-drag={popoverContainer ? true : undefined}
@@ -287,12 +272,10 @@ export function DateTimePicker({
 											}
 										: undefined
 								}
-								align={centerPopover ? 'center' : 'end'}
-								sideOffset={centerPopover ? 0 : undefined}
-								avoidCollisions={!centerPopover}
+								align='end'
 								className={cn(
 									'w-auto p-0 duration-200 ease-out motion-reduce:animate-none!',
-									centerPopover && '-translate-y-1/2',
+									centerPopover && 'max-w-[calc(100vw-0.75rem)]',
 									popoverContentClassName,
 								)}
 							>
