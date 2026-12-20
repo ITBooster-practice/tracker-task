@@ -81,7 +81,7 @@ describe('Feature flag SSE across API instances (e2e)', () => {
 		try {
 			await stream.waitForVersion(current.version)
 			const flag = await prisma.featureFlag.findUniqueOrThrow({
-				where: { key: 'boards' },
+				where: { key: 'backlog' },
 			})
 			const updated = await request(first.getHttpServer() as Server)
 				.patch('/feature-flags/' + flag.id)
@@ -111,7 +111,7 @@ describe('Feature flag SSE across API instances (e2e)', () => {
 		try {
 			await stream.waitForVersion(current.version)
 			const flag = await prisma.featureFlag.findUniqueOrThrow({
-				where: { key: 'boards' },
+				where: { key: 'backlog' },
 			})
 			const updated = await request(first.getHttpServer() as Server)
 				.patch('/feature-flags/' + flag.id)

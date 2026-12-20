@@ -1,8 +1,6 @@
 export const FEATURE_KEYS = {
 	AI_ASSISTANT: 'ai-assistant',
 	NOTIFICATIONS: 'notifications',
-	TASKS: 'tasks',
-	BOARDS: 'boards',
 	BACKLOG: 'backlog',
 } as const
 
@@ -10,8 +8,6 @@ export const FEATURE_KEYS = {
 export const FEATURE_REGISTRY: Readonly<Record<string, string>> = {
 	[FEATURE_KEYS.AI_ASSISTANT]: 'AI Ассистент',
 	[FEATURE_KEYS.NOTIFICATIONS]: 'Уведомления',
-	[FEATURE_KEYS.TASKS]: 'Задачи',
-	[FEATURE_KEYS.BOARDS]: 'Доски',
 	[FEATURE_KEYS.BACKLOG]: 'Бэклог',
 }
 

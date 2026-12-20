@@ -1,11 +1,6 @@
 import type { INestApplication } from '@nestjs/common'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
-import {
-	FEATURE_KEYS,
-	type BoardListItem,
-	type BoardView,
-	type MoveTaskToColumn,
-} from '@repo/types'
+import type { BoardListItem, BoardView, MoveTaskToColumn } from '@repo/types'
 import type { Redis } from 'ioredis'
 import type { Server } from 'node:http'
 import { setTimeout } from 'node:timers/promises'
@@ -116,12 +111,6 @@ describe('Board task payload and moves (e2e)', () => {
 	}
 
 	beforeEach(async () => {
-		await prisma.featureFlag.updateMany({
-			where: {
-				key: { in: [FEATURE_KEYS.TASKS, FEATURE_KEYS.BOARDS] },
-			},
-			data: { enabled: true },
-		})
 		await prisma.task.deleteMany({
 			where: { projectId: { in: [projectId, otherProjectId] } },
 		})

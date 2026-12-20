@@ -32,7 +32,6 @@ describe('Feature flag contracts', () => {
 		).toBe(false),
 	)
 	it('only recognizes own registry keys', () => {
-		expect(getConnectedFeature('boards')).toBe('Доски')
 		expect(getConnectedFeature('backlog')).toBe('Бэклог')
 		expect(getConnectedFeature('ai-assistant')).toBe('AI Ассистент')
 		expect(getConnectedFeature('notifications')).toBe('Уведомления')

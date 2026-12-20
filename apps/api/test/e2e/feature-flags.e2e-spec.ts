@@ -66,6 +66,8 @@ describe('Runtime feature flags (e2e)', () => {
 		for (const path of [
 			projectPath,
 			detailPath,
+			detailPath + '/tasks',
+			detailPath + '/boards',
 			teamPath,
 			teamPath + '/members',
 			teamPath + '/invitations',
@@ -132,56 +134,10 @@ describe('Runtime feature flags (e2e)', () => {
 		await request(server).delete(teamPath).set('Cookie', developerCookies).expect(200)
 	})
 
-	it('still blocks tasks and boards through their own flags', async () => {
-		const team = await request(server)
-			.post('/teams/new')
-			.set('Cookie', developerCookies)
-			.send({ name: 'Feature team' })
-			.expect(201)
-		const projectPath = '/teams/' + team.body.id + '/projects'
-		const project = await request(server)
-			.post(projectPath)
-			.set('Cookie', developerCookies)
-			.send({ name: 'Feature project' })
-			.expect(201)
-		const taskPath = projectPath + '/' + project.body.id + '/tasks'
-		await prisma.featureFlag.update({
-			where: { key: FEATURE_KEYS.TASKS },
-			data: { enabled: false },
-		})
-		for (const [method, path] of [
-			['get', taskPath],
-			['post', taskPath],
-			['get', taskPath + '/missing'],
-			['patch', taskPath + '/missing'],
-			['patch', taskPath + '/missing/move'],
-			['delete', taskPath + '/missing'],
-			['get', taskPath + '/board'],
-		] as const) {
-			const blocked = await request(server)
-				[method](path)
-				.set('Cookie', developerCookies)
-				.send({ title: 'Blocked' })
-				.expect(403)
-			expect(blocked.body.code).toBe('FEATURE_DISABLED')
-		}
-		await prisma.featureFlag.update({
-			where: { key: FEATURE_KEYS.TASKS },
-			data: { enabled: true },
-		})
-		await prisma.featureFlag.update({
-			where: { key: FEATURE_KEYS.BOARDS },
-			data: { enabled: false },
-		})
-		await request(server)
-			.get(taskPath + '/board')
-			.set('Cookie', developerCookies)
-			.expect(403)
-		await request(server).get(taskPath).set('Cookie', developerCookies).expect(200)
-	})
-
 	it('requires authentication for snapshot and state changes', async () => {
-		const flag = await prisma.featureFlag.findUniqueOrThrow({ where: { key: 'boards' } })
+		const flag = await prisma.featureFlag.findUniqueOrThrow({
+			where: { key: FEATURE_KEYS.BACKLOG },
+		})
 		await request(server).get('/feature-flags/snapshot').expect(401)
 		await request(server)
 			.patch('/feature-flags/' + flag.id)
@@ -189,7 +145,9 @@ describe('Runtime feature flags (e2e)', () => {
 			.expect(401)
 	})
 	it('allows snapshots but denies ordinary users and team owners management', async () => {
-		const flag = await prisma.featureFlag.findUniqueOrThrow({ where: { key: 'boards' } })
+		const flag = await prisma.featureFlag.findUniqueOrThrow({
+			where: { key: FEATURE_KEYS.BACKLOG },
+		})
 		await request(server)
 			.get('/feature-flags/snapshot')
 			.set('Cookie', userCookies)
@@ -247,9 +205,11 @@ describe('Runtime feature flags (e2e)', () => {
 			.get('/feature-flags')
 			.set('Cookie', developerCookies)
 			.expect(200)
-		const boards = list.body.flags.find((flag: { key: string }) => flag.key === 'boards')
-		expect(boards.connectedFeature).toBe('Доски')
-		expect(Object.keys(boards as Record<string, unknown>).sort()).toEqual([
+		const backlog = list.body.flags.find(
+			(flag: { key: string }) => flag.key === FEATURE_KEYS.BACKLOG,
+		)
+		expect(backlog.connectedFeature).toBe('Бэклог')
+		expect(Object.keys(backlog as Record<string, unknown>).sort()).toEqual([
 			'connectedFeature',
 			'enabled',
 			'id',
@@ -261,13 +221,13 @@ describe('Runtime feature flags (e2e)', () => {
 			[1, true],
 		] as const) {
 			const updated = await request(server)
-				.patch('/feature-flags/' + boards.id)
+				.patch('/feature-flags/' + backlog.id)
 				.set('Cookie', developerCookies)
 				.send({ enabled, expectedVersion })
 				.expect(200)
 			expect(updated.body).toMatchObject({
 				version: expectedVersion + 1,
-				flag: { enabled, connectedFeature: 'Доски' },
+				flag: { enabled, connectedFeature: 'Бэклог' },
 			})
 		}
 	})
@@ -342,7 +302,9 @@ describe('Runtime feature flags (e2e)', () => {
 			.expect(200)
 	})
 	it('rolls back rejected mutations and serializes concurrent toggles', async () => {
-		const flag = await prisma.featureFlag.findUniqueOrThrow({ where: { key: 'boards' } })
+		const flag = await prisma.featureFlag.findUniqueOrThrow({
+			where: { key: FEATURE_KEYS.BACKLOG },
+		})
 		const results = await Promise.all(
 			[true, false].map((enabled) =>
 				request(server)
@@ -379,7 +341,9 @@ describe('Runtime feature flags (e2e)', () => {
 		{ enabled: true, expectedVersion: 0, expiresAt: null },
 		{ enabled: true, expectedVersion: 0, connectedFeature: 'Spoofed' },
 	])('rejects non-state requests without changing the revision: %j', async (body) => {
-		const flag = await prisma.featureFlag.findUniqueOrThrow({ where: { key: 'boards' } })
+		const flag = await prisma.featureFlag.findUniqueOrThrow({
+			where: { key: FEATURE_KEYS.BACKLOG },
+		})
 		await request(server)
 			.patch('/feature-flags/' + flag.id)
 			.set('Cookie', developerCookies)
@@ -391,7 +355,9 @@ describe('Runtime feature flags (e2e)', () => {
 		).toBe(0)
 	})
 	it('does not expose runtime creation, deletion, archiving, history or deadlines', async () => {
-		const flag = await prisma.featureFlag.findUniqueOrThrow({ where: { key: 'boards' } })
+		const flag = await prisma.featureFlag.findUniqueOrThrow({
+			where: { key: FEATURE_KEYS.BACKLOG },
+		})
 		await request(server)
 			.post('/feature-flags')
 			.set('Cookie', developerCookies)

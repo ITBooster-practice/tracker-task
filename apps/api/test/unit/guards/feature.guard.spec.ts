@@ -21,15 +21,15 @@ describe('FeatureGuard', () => {
 		expect(flags.requireEnabled).not.toHaveBeenCalled()
 	})
 	it('checks all inherited requirements, without duplicates', async () => {
-		const { flags, guard } = setup(['tasks', 'boards', 'tasks'])
+		const { flags, guard } = setup(['notifications', 'backlog', 'notifications'])
 		expect(await guard.canActivate(createCtx())).toBe(true)
 		expect(flags.requireEnabled.mock.calls.map((args) => args[0])).toEqual([
-			'tasks',
-			'boards',
+			'notifications',
+			'backlog',
 		])
 	})
 	it('does not let disabled endpoints reach their handler', async () => {
-		const { flags, guard } = setup(['boards'])
+		const { flags, guard } = setup(['backlog'])
 		flags.requireEnabled.mockRejectedValue(new ForbiddenException())
 		await expect(guard.canActivate(createCtx())).rejects.toThrow(ForbiddenException)
 	})
