@@ -12,9 +12,9 @@ allowBuilds:
   prisma: true
 
 overrides:
-  '@types/node': '24.19.2'
-  vite: '8.3.8'
-  webpack: '5.112.2'
+  '@types/node': '24.19.5'
+  vite: '8.4.4'
+  webpack: '5.113.0'
 
 injectWorkspacePackages: true
 syncInjectedDepsAfterScripts:
