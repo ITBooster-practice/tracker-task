@@ -73,6 +73,7 @@ pnpm-debug.log*
 .claude/
 .codex/
 .junie/
+.windsurf/
 CLAUDE.md
 skills-lock.json
 .playwright-mcp/
