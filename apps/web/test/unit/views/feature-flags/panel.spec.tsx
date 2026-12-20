@@ -14,10 +14,10 @@ vi.mock('@/shared/lib/feature-flags/feature-flags-service', () => ({
 }))
 const flag: FeatureFlag = {
 	id: 'flag-1',
-	key: 'boards',
+	key: 'backlog',
 	enabled: false,
 	updatedAt: '2026-10-10T00:00:00.000Z',
-	connectedFeature: 'Доски',
+	connectedFeature: 'Бэклог',
 }
 function mount(canManage = true) {
 	const client = new QueryClient({
@@ -56,23 +56,23 @@ afterEach(cleanup)
 describe('Developer flag panel', () => {
 	it('shows the key, connection and state without lifecycle controls', async () => {
 		mount()
-		expect(await screen.findByRole('heading', { name: 'Доски' })).toBeDefined()
-		expect(screen.getByText('boards')).toBeDefined()
+		expect(await screen.findByRole('heading', { name: 'Бэклог' })).toBeDefined()
+		expect(screen.getByText('backlog')).toBeDefined()
 		expect(screen.getByText('Подключён к приложению')).toBeDefined()
-		expect(screen.getByRole('button', { name: 'Включить Доски' })).toBeDefined()
+		expect(screen.getByRole('button', { name: 'Включить Бэклог' })).toBeDefined()
 		for (const name of ['Создать флаг', 'Редактировать', 'Архивировать', 'История'])
 			expect(screen.queryByRole('button', { name })).toBeNull()
 		expect(screen.queryByText(/Автор:|План завершения:/)).toBeNull()
 	})
 	it('does not fetch management data without access', () => {
 		mount(false)
-		expect(screen.queryByRole('button', { name: 'Включить Доски' })).toBeNull()
+		expect(screen.queryByRole('button', { name: 'Включить Бэклог' })).toBeNull()
 		expect(featureFlagsService.list).not.toHaveBeenCalled()
 	})
 	it('toggles with the loaded version and refreshes list and runtime snapshot', async () => {
 		const { client } = mount()
 		client.setQueryData(featureFlagsKeys.snapshot, { version: 5, flags: [] })
-		fireEvent.click(await screen.findByRole('button', { name: 'Включить Доски' }))
+		fireEvent.click(await screen.findByRole('button', { name: 'Включить Бэклог' }))
 		await waitFor(() =>
 			expect(featureFlagsService.update).toHaveBeenCalledWith(flag.id, {
 				enabled: true,
@@ -112,7 +112,7 @@ describe('Developer flag panel', () => {
 		)
 		mount()
 		const button = (await screen.findByRole('button', {
-			name: 'Включить Доски',
+			name: 'Включить Бэклог',
 		})) as HTMLButtonElement
 		fireEvent.click(button)
 		await waitFor(() => expect(button.disabled).toBe(true))
@@ -126,7 +126,7 @@ describe('Developer flag panel', () => {
 			message: 'Conflict',
 		})
 		mount()
-		fireEvent.click(await screen.findByRole('button', { name: 'Включить Доски' }))
+		fireEvent.click(await screen.findByRole('button', { name: 'Включить Бэклог' }))
 		expect((await screen.findByRole('alert')).textContent).toContain(
 			'Флаги уже изменились',
 		)
@@ -139,22 +139,22 @@ describe('Developer flag panel', () => {
 			message: 'Forbidden',
 		})
 		const { client } = mount()
-		fireEvent.click(await screen.findByRole('button', { name: 'Включить Доски' }))
+		fireEvent.click(await screen.findByRole('button', { name: 'Включить Бэклог' }))
 		await waitFor(() =>
 			expect(client.getQueryData(featureFlagsKeys.access)).toEqual({ canManage: false }),
 		)
 	})
 	it('searches by code label or technical key', async () => {
 		mount()
-		await screen.findByRole('heading', { name: 'Доски' })
+		await screen.findByRole('heading', { name: 'Бэклог' })
 		fireEvent.change(screen.getByLabelText('Поиск по названию или ключу'), {
-			target: { value: 'BOARDS' },
+			target: { value: 'BACKLOG' },
 		})
-		expect(screen.getByRole('heading', { name: 'Доски' })).toBeDefined()
+		expect(screen.getByRole('heading', { name: 'Бэклог' })).toBeDefined()
 		fireEvent.change(screen.getByLabelText('Поиск по названию или ключу'), {
-			target: { value: 'Доски' },
+			target: { value: 'Бэклог' },
 		})
-		expect(screen.getByRole('heading', { name: 'Доски' })).toBeDefined()
+		expect(screen.getByRole('heading', { name: 'Бэклог' })).toBeDefined()
 		fireEvent.change(screen.getByLabelText('Поиск по названию или ключу'), {
 			target: { value: 'missing' },
 		})
@@ -168,9 +168,9 @@ describe('Developer flag panel', () => {
 		expect((await screen.findByRole('alert')).textContent).toContain(
 			'Не удалось загрузить',
 		)
-		expect(screen.queryByRole('button', { name: 'Включить Доски' })).toBeNull()
+		expect(screen.queryByRole('button', { name: 'Включить Бэклог' })).toBeNull()
 		fireEvent.click(screen.getByRole('button', { name: 'Повторить загрузку' }))
-		expect(await screen.findByRole('button', { name: 'Включить Доски' })).toBeDefined()
+		expect(await screen.findByRole('button', { name: 'Включить Бэклог' })).toBeDefined()
 		expect(screen.queryByRole('button', { name: 'Повторить загрузку' })).toBeNull()
 	})
 })

@@ -4,11 +4,7 @@ export function hasFeature(
 	snapshot: FeatureFlagsSnapshot | null | undefined,
 	key: string,
 ): boolean {
-	const enabled = (name: string) =>
-		snapshot?.flags.some((flag) => flag.key === name && flag.enabled) ?? false
-	if (!enabled(key)) return false
-	if (key === FEATURE_KEYS.BOARDS) return enabled(FEATURE_KEYS.TASKS)
-	return true
+	return snapshot?.flags.some((flag) => flag.key === key && flag.enabled) ?? false
 }
 
 // The local fallback requires an explicit opt-in and is limited to development.

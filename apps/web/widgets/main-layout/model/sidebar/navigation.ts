@@ -48,34 +48,26 @@ export function getSidebarSections(
 					routeId: SIDEBAR_ROUTE_IDS.teamProject,
 					icon: LayoutGrid,
 				},
-				...(enabled(FEATURE_KEYS.BOARDS)
-					? [
-							{
-								title: 'Доска',
-								href:
-									activeTeamId && activeProjectId
-										? teamRoutes.projectBoard(activeTeamId, activeProjectId)
-										: undefined,
-								disabledReason: projectReason,
-								routeId: SIDEBAR_ROUTE_IDS.boards,
-								icon: KanbanSquare,
-							},
-						]
-					: []),
-				...(enabled(FEATURE_KEYS.TASKS)
-					? [
-							{
-								title: 'Задачи',
-								href:
-									activeTeamId && activeProjectId
-										? teamRoutes.projectTasks(activeTeamId, activeProjectId)
-										: undefined,
-								disabledReason: projectReason,
-								routeId: SIDEBAR_ROUTE_IDS.tasks,
-								icon: ListTodo,
-							},
-						]
-					: []),
+				{
+					title: 'Доска',
+					href:
+						activeTeamId && activeProjectId
+							? teamRoutes.projectBoard(activeTeamId, activeProjectId)
+							: undefined,
+					disabledReason: projectReason,
+					routeId: SIDEBAR_ROUTE_IDS.boards,
+					icon: KanbanSquare,
+				},
+				{
+					title: 'Задачи',
+					href:
+						activeTeamId && activeProjectId
+							? teamRoutes.projectTasks(activeTeamId, activeProjectId)
+							: undefined,
+					disabledReason: projectReason,
+					routeId: SIDEBAR_ROUTE_IDS.tasks,
+					icon: ListTodo,
+				},
 				...(enabled(FEATURE_KEYS.BACKLOG)
 					? [{ title: 'Бэклог', disabledReason: 'Раздел пока недоступен', icon: Layers3 }]
 					: []),

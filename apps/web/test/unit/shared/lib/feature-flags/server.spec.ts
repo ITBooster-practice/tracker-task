@@ -28,10 +28,10 @@ describe('Server feature access', () => {
 	})
 	it('denies direct routes for missing or disabled keys', async () => {
 		vi.mocked(featureFlagsService.snapshot).mockResolvedValue({ version: 1, flags: [] })
-		await expect(requireServerFeature('boards')).rejects.toThrow('404')
+		await expect(requireServerFeature(FEATURE_KEYS.BACKLOG)).rejects.toThrow('404')
 		expect(notFound).toHaveBeenCalledOnce()
 	})
-	it('allows routes when parent features are enabled', async () => {
+	it('allows routes when the requested feature is enabled', async () => {
 		vi.mocked(featureFlagsService.snapshot).mockResolvedValue({
 			version: 1,
 			flags: Object.values(FEATURE_KEYS).map((key) => ({
@@ -40,26 +40,26 @@ describe('Server feature access', () => {
 				updatedAt: '2026-10-10T00:00:00Z',
 			})),
 		})
-		await expect(requireServerFeature('boards')).resolves.toBeUndefined()
+		await expect(requireServerFeature(FEATURE_KEYS.BACKLOG)).resolves.toBeUndefined()
 	})
 	it('redirects unauthenticated requests to login', async () => {
 		vi.mocked(featureFlagsService.snapshot).mockRejectedValue({
 			statusCode: 401,
 			message: 'Unauthorized',
 		})
-		await expect(requireServerFeature('boards')).rejects.toThrow('redirect')
+		await expect(requireServerFeature(FEATURE_KEYS.BACKLOG)).rejects.toThrow('redirect')
 		expect(redirect).toHaveBeenCalledWith('/login')
 	})
 	it('fails closed on API failures in production even with fallback configured', async () => {
 		vi.stubEnv('NODE_ENV', 'production')
 		vi.stubEnv('NEXT_PUBLIC_FEATURE_FLAGS_DEV_FALLBACK', 'true')
 		vi.mocked(featureFlagsService.snapshot).mockRejectedValue(new Error('offline'))
-		await expect(requireServerFeature('boards')).rejects.toThrow('offline')
+		await expect(requireServerFeature(FEATURE_KEYS.BACKLOG)).rejects.toThrow('offline')
 	})
 	it('allows explicitly opted-in development fallback', async () => {
 		vi.stubEnv('NODE_ENV', 'development')
 		vi.stubEnv('NEXT_PUBLIC_FEATURE_FLAGS_DEV_FALLBACK', 'true')
 		vi.mocked(featureFlagsService.snapshot).mockRejectedValue(new Error('offline'))
-		await expect(requireServerFeature('boards')).resolves.toBeUndefined()
+		await expect(requireServerFeature(FEATURE_KEYS.BACKLOG)).resolves.toBeUndefined()
 	})
 })
