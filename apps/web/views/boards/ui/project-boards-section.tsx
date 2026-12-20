@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 
-import { FEATURE_KEYS, type BoardListItem } from '@repo/types'
+import type { BoardListItem } from '@repo/types'
 import {
 	Badge,
 	Button,
@@ -18,7 +18,6 @@ import { Archive, KanbanSquare, Plus } from '@repo/ui/icons'
 
 import { useBoardsList } from '@/shared/api/use-boards'
 import { teamRoutes } from '@/shared/config'
-import { useFeature } from '@/shared/lib/feature-flags/context'
 
 import { ArchiveProjectBoardDialog } from './archive-project-board-dialog'
 import { CreateBoardDialog } from './create-board-dialog'
@@ -174,8 +173,6 @@ function ProjectBoardsContent({
 }
 
 export function ProjectBoardsSection(props: { teamId: string; projectId: string }) {
-	const enabled = useFeature(FEATURE_KEYS.BOARDS)
-	if (!enabled) return null
 	return (
 		<ProjectBoardsContent
 			key={JSON.stringify([props.teamId, props.projectId])}

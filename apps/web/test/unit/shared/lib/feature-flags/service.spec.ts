@@ -13,7 +13,7 @@ vi.mock('@/shared/lib/api/client', () => ({
 }))
 const snapshot = {
 	version: 3,
-	flags: [{ key: 'boards', enabled: true, updatedAt: '2026-10-10T00:00:00.000Z' }],
+	flags: [{ key: 'backlog', enabled: true, updatedAt: '2026-10-10T00:00:00.000Z' }],
 }
 describe('Feature flags API client', () => {
 	beforeEach(() => vi.clearAllMocks())
@@ -30,7 +30,7 @@ describe('Feature flags API client', () => {
 	it('rejects invalid snapshots instead of enabling a feature', async () => {
 		vi.mocked(client.get).mockResolvedValue({
 			status: 200,
-			data: { version: 4, flags: [{ key: 'boards', enabled: 'true' }] },
+			data: { version: 4, flags: [{ key: 'backlog', enabled: 'true' }] },
 		})
 		await expect(featureFlagsService.snapshot()).rejects.toThrow()
 	})

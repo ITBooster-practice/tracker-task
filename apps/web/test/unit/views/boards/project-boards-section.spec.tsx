@@ -12,13 +12,7 @@ import type { BoardListItem } from '@repo/types'
 import { ProjectBoardsSection } from '@/views/boards/ui/project-boards-section'
 import { boardsKeys } from '@/shared/api/use-boards'
 
-const { push, featureEnabled } = vi.hoisted(() => ({
-	push: vi.fn(),
-	featureEnabled: { value: true },
-}))
-vi.mock('@/shared/lib/feature-flags/context', () => ({
-	useFeature: () => featureEnabled.value,
-}))
+const push = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 vi.mock('next/link', () => ({
 	default: ({
@@ -56,7 +50,6 @@ const Wrapper = ({ children }: React.PropsWithChildren) => (
 
 beforeEach(() => {
 	push.mockReset()
-	featureEnabled.value = true
 	Object.values(boardsServiceMock).forEach((mock) => mock.mockReset())
 	boardsServiceMock.getAll.mockResolvedValue([main, extra])
 	client = new QueryClient({
@@ -91,12 +84,6 @@ const renderSection = () =>
 	})
 
 describe('ProjectBoardsSection', () => {
-	it('не запрашивает доски недоступного раздела', () => {
-		featureEnabled.value = false
-		renderSection()
-		expect(screen.queryByRole('heading', { name: 'Доски' })).toBeNull()
-		expect(boardsServiceMock.getAll).not.toHaveBeenCalled()
-	})
 	it('показывает дату и счётчики, открывает доску и предлагает архивацию всех досок', async () => {
 		renderSection()
 		const link = await screen.findByRole('link', { name: 'Открыть доску «Поддержка»' })

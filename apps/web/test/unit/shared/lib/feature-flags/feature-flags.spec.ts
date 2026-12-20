@@ -18,35 +18,34 @@ const snapshot: FeatureFlagsSnapshot = {
 describe('Runtime flags', () => {
 	afterEach(() => vi.unstubAllEnvs())
 	it('fails closed without a snapshot or an unknown key', () => {
-		expect(hasFeature(null, 'boards')).toBe(false)
+		expect(hasFeature(null, FEATURE_KEYS.BACKLOG)).toBe(false)
 		expect(hasFeature(snapshot, 'unknown')).toBe(false)
 	})
-	it('requires tasks for boards without a projects flag', () => {
-		expect(hasFeature(snapshot, 'boards')).toBe(true)
+	it('проверяет доступ к разделам независимо друг от друга', () => {
 		const disabled = {
 			...snapshot,
 			flags: snapshot.flags.map((flag) => ({
 				...flag,
-				enabled: flag.key !== FEATURE_KEYS.TASKS,
+				enabled: flag.key !== FEATURE_KEYS.BACKLOG,
 			})),
 		}
-		expect(hasFeature(disabled, 'tasks')).toBe(false)
-		expect(hasFeature(disabled, 'boards')).toBe(false)
-		expect(hasFeature(snapshot, 'tasks')).toBe(true)
+		expect(hasFeature(disabled, FEATURE_KEYS.BACKLOG)).toBe(false)
+		expect(hasFeature(disabled, FEATURE_KEYS.NOTIFICATIONS)).toBe(true)
+		expect(hasFeature(snapshot, FEATURE_KEYS.BACKLOG)).toBe(true)
 	})
 	it('matches exact keys and does not attach the next release flag to the old key', () => {
 		const nextRelease = {
 			version: 5,
 			flags: [
 				{
-					key: 'boards-redesign-v3',
+					key: 'search-v3',
 					enabled: true,
 					updatedAt: '2026-10-10T00:00:00.000Z',
 				},
 			],
 		}
-		expect(hasFeature(nextRelease, 'boards-redesign-v2')).toBe(false)
-		expect(hasFeature(nextRelease, 'boards-redesign-v3')).toBe(true)
+		expect(hasFeature(nextRelease, 'search-v2')).toBe(false)
+		expect(hasFeature(nextRelease, 'search-v3')).toBe(true)
 	})
 	it('never applies a debug fallback in production', () => {
 		vi.stubEnv('NODE_ENV', 'production')
@@ -58,9 +57,13 @@ describe('Runtime flags', () => {
 		vi.stubEnv('NEXT_PUBLIC_FEATURE_FLAGS_DEV_FALLBACK', '')
 		expect(getDevelopmentSnapshot()).toBeUndefined()
 		vi.stubEnv('NEXT_PUBLIC_FEATURE_FLAGS_DEV_FALLBACK', 'true')
-		expect(getDevelopmentSnapshot()?.flags).toHaveLength(5)
+		expect(
+			getDevelopmentSnapshot()
+				?.flags.map(({ key }) => key)
+				.sort(),
+		).toEqual(Object.values(FEATURE_KEYS).sort())
 		expect(hasFeature(getDevelopmentSnapshot(), FEATURE_KEYS.AI_ASSISTANT)).toBe(false)
 		expect(hasFeature(getDevelopmentSnapshot(), FEATURE_KEYS.NOTIFICATIONS)).toBe(false)
-		expect(hasFeature(getDevelopmentSnapshot(), FEATURE_KEYS.TASKS)).toBe(true)
+		expect(hasFeature(getDevelopmentSnapshot(), FEATURE_KEYS.BACKLOG)).toBe(true)
 	})
 })

@@ -68,9 +68,16 @@ describe('Runtime sidebar navigation', () => {
 		).toMatchObject({ disabledReason: 'Сначала выберите команду' })
 	})
 	it('hides flagged sections before loading', () => {
-		for (const title of ['Задачи', 'Доска', 'Бэклог', 'AI Ассистент', 'Уведомления'])
+		for (const title of ['Бэклог', 'AI Ассистент', 'Уведомления'])
 			expect(find(title, null)).toBeUndefined()
-		for (const title of ['Команды', 'Проекты', 'Обзор проекта', 'Настройки команды'])
+		for (const title of [
+			'Команды',
+			'Проекты',
+			'Обзор проекта',
+			'Доска',
+			'Задачи',
+			'Настройки команды',
+		])
 			expect(find(title, null)).toBeDefined()
 	})
 	it('controls the AI and notification entries independently', () => {

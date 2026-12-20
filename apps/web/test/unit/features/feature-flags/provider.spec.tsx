@@ -20,11 +20,11 @@ vi.mock('@/shared/lib/feature-flags/subscribe', () => ({
 vi.mock('@/shared/lib/feature-flags/feature-flags-service', () => ({
 	featureFlagsService: { snapshot: vi.fn(), access: vi.fn() },
 }))
-const makeSnapshot = (version: number, boards = true): FeatureFlagsSnapshot => ({
+const makeSnapshot = (version: number, backlogEnabled = true): FeatureFlagsSnapshot => ({
 	version,
 	flags: Object.values(FEATURE_KEYS).map((key) => ({
 		key,
-		enabled: key !== 'boards' || boards,
+		enabled: key !== FEATURE_KEYS.BACKLOG || backlogEnabled,
 		updatedAt: '2026-10-10T00:00:00.000Z',
 	})),
 })
@@ -35,8 +35,8 @@ function mount() {
 	const result = render(
 		<QueryClientProvider client={client}>
 			<FeatureFlagsProvider>
-				<FeatureGate feature='boards'>
-					<div>Board content</div>
+				<FeatureGate feature={FEATURE_KEYS.BACKLOG}>
+					<div>Backlog content</div>
 				</FeatureGate>
 			</FeatureFlagsProvider>
 		</QueryClientProvider>,
@@ -52,14 +52,14 @@ describe('Runtime flag provider', () => {
 	afterEach(() => cleanup())
 	it('updates an already mounted block after the server notification', async () => {
 		const view = mount()
-		await screen.findByText('Board content')
+		await screen.findByText('Backlog content')
 		vi.mocked(featureFlagsService.snapshot).mockResolvedValue(makeSnapshot(2, false))
 		act(() => subscription.options!.onChange(2))
 		await screen.findByText('Раздел временно недоступен')
-		expect(screen.queryByText('Board content')).toBeNull()
+		expect(screen.queryByText('Backlog content')).toBeNull()
 		vi.mocked(featureFlagsService.snapshot).mockResolvedValue(makeSnapshot(3))
 		act(() => subscription.options!.onChange(3))
-		await screen.findByText('Board content')
+		await screen.findByText('Backlog content')
 		view.unmount()
 		expect(subscription.stop).toHaveBeenCalled()
 	})
@@ -69,21 +69,21 @@ describe('Runtime flag provider', () => {
 		)
 		mount()
 		expect(screen.getByLabelText('Загрузка доступных функций')).toBeDefined()
-		expect(screen.queryByText('Board content')).toBeNull()
+		expect(screen.queryByText('Backlog content')).toBeNull()
 	})
 	it('fails closed on a refresh error even with previously enabled cached data', async () => {
 		mount()
-		await screen.findByText('Board content')
+		await screen.findByText('Backlog content')
 		vi.mocked(featureFlagsService.snapshot).mockRejectedValue(
 			new Error('API unavailable'),
 		)
 		act(() => subscription.options!.onChange(2))
 		await screen.findByText('Не удалось проверить доступность раздела.')
-		expect(screen.queryByText('Board content')).toBeNull()
+		expect(screen.queryByText('Backlog content')).toBeNull()
 	})
 	it('ignores duplicate or older version notifications', async () => {
 		mount()
-		await screen.findByText('Board content')
+		await screen.findByText('Backlog content')
 		const count = vi.mocked(featureFlagsService.snapshot).mock.calls.length
 		act(() => {
 			subscription.options!.onChange(1)
