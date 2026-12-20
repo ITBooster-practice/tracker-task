@@ -68,6 +68,7 @@ pnpm-debug.log*
 
 # AI agents
 /AGENTS.md
+/apps/web/AGENTS.md
 .agents/
 .claude/
 .codex/

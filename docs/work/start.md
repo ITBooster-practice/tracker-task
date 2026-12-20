@@ -3,7 +3,7 @@
 ## Предварительные требования
 
 - Node.js 24.x
-- pnpm 12.21.0 (версия `packageManager` в корневом `package.json`)
+- pnpm 12.29.0 (версия `packageManager` в корневом `package.json`)
 - Docker и Docker Compose (для Redis и Mailpit)
 - PostgreSQL >= 17+
 - pgAdmin (для управления PostgreSQL)
@@ -172,7 +172,7 @@ pnpm format           # Форматирование кода
 pnpm type-check       # Проверка типов TypeScript
 ```
 
-Команды проверки типов вызывают TypeScript 7 CLI через пакет `@typescript/native`, установленный как alias `npm:typescript@7.0.2`. Пакет с именем `typescript` — alias `npm:@typescript/typescript6@6.0.2`, который предоставляет compiler API для Nest builder `tsc`, Next.js и ESLint. При обновлении зависимостей сохраняйте эти назначения. API и web записывают отдельный кэш проверки TS7 в `node_modules/.cache/typescript/check-ts7.tsbuildinfo` своего приложения.
+Команды проверки типов вызывают TypeScript 7 CLI (`tsc`) через пакет `typescript-cli`, установленный как alias `npm:typescript@7.0.2`. Пакет с именем `typescript` — alias `npm:@typescript/typescript6@6.0.2`, который предоставляет compiler API для Nest builder `tsc`, Next.js и ESLint. При обновлении зависимостей сохраняйте эти назначения. API и web записывают отдельный кэш проверки TS7 в `node_modules/.cache/typescript/check-ts7.tsbuildinfo` своего приложения.
 
 Настройки workspace-зависимостей находятся в `pnpm-workspace.yaml`. `injectWorkspacePackages: true` размещает workspace-пакеты в `node_modules`, а `syncInjectedDepsAfterScripts: [build]` синхронизирует их после сборки. Эти настройки используются и при `pnpm deploy` для production-пакета API.
 
