@@ -109,13 +109,16 @@ export function getAuthRedirectPath(
 	from?: string | null | undefined,
 	fallbackRoute: string = ROUTES.teams,
 ) {
-	if (!from) {
+	if (
+		!from?.startsWith('/') ||
+		from.startsWith('//') ||
+		from.startsWith('/\\') ||
+		/[\t\r\n]/.test(from)
+	) {
 		return fallbackRoute
 	}
 
-	const isInternalRoute = from.startsWith('/') && !from.startsWith('//')
-
-	return isInternalRoute ? from : fallbackRoute
+	return from
 }
 
 export function isSameRouteOrDescendant(pathname: string, route: string) {

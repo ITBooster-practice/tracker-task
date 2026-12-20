@@ -73,8 +73,13 @@ describe('getAuthRedirectPath', () => {
 		expect(getAuthRedirectPath('/invitations/token-1')).toBe('/invitations/token-1')
 	})
 
-	it('не пропускает внешний путь', () => {
-		expect(getAuthRedirectPath('//evil.com')).toBe('/teams')
+	it.each([
+		'https://example.test',
+		'//example.test',
+		'/\\example.test',
+		'/\t/example.test',
+	])('отклоняет внешний адрес %j', (from) => {
+		expect(getAuthRedirectPath(from)).toBe('/teams')
 	})
 })
 

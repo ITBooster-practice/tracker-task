@@ -1,18 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 
 import { Button, Form, toast } from '@repo/ui'
 
 import { useLogin } from '@/shared/api/use-auth'
-import {
-	buildRegisterHref,
-	getAuthRedirectPath,
-	ROUTE_QUERY_PARAMS,
-} from '@/shared/config'
+import { buildRegisterHref, ROUTE_QUERY_PARAMS } from '@/shared/config'
 import { isApiError } from '@/shared/lib/api/utils'
 
+import { redirectAfterAuth } from '../model/redirect-after-auth'
 import { useLoginForm, type LoginFormValues } from '../model/use-login-form'
 import { AuthFormLayout } from './auth-form-layout'
 import { LoginForm } from './login-form'
@@ -21,14 +18,12 @@ function LoginPageView() {
 	const form = useLoginForm()
 
 	const loginMutation = useLogin()
-	const router = useRouter()
-	const searchParams = useSearchParams()
-	const redirectPath = getAuthRedirectPath(searchParams.get(ROUTE_QUERY_PARAMS.from))
+	const from = useSearchParams().get(ROUTE_QUERY_PARAMS.from)
 
 	const onSubmit = async (data: LoginFormValues) => {
 		try {
 			await loginMutation.mutateAsync(data)
-			router.push(redirectPath)
+			redirectAfterAuth(from)
 		} catch (error) {
 			if (isApiError(error)) {
 				toast.error(error.message)
@@ -59,7 +54,7 @@ function LoginPageView() {
 						<p className='text-center text-sm text-muted-foreground'>
 							Еще нет аккаунта?{' '}
 							<Link
-								href={buildRegisterHref(searchParams.get(ROUTE_QUERY_PARAMS.from))}
+								href={buildRegisterHref(from)}
 								className='font-medium text-primary transition-opacity hover:opacity-80'
 							>
 								Зарегистрироваться
