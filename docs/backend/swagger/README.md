@@ -141,6 +141,22 @@ export class AuthController {
 | `@ApiNotFoundResponse`     | 404      | Ресурс не найден       |
 | `@ApiConflictResponse`     | 409      | Конфликт (дубль email) |
 
+## Доски и колонки в OpenAPI
+
+Группа `Boards` описывает список, создание, сохранение, архивацию и удаление досок по пути `/teams/:teamId/projects/:projectId/boards`. Маршруты и декораторы ответов находятся в [BoardsController](../../../apps/api/src/boards/boards.controller.ts), тела запросов — в [DTO досок](../../../apps/api/src/boards/dto/). Входные схемы расширяют [общие Zod-контракты](../../../packages/types/src/boards/schemas/board.schema.ts). PATCH доски позволяет сохранить весь состав колонок вместе с настройками.
+
+Группа `Board columns` содержит отдельные операции создания, изменения, перестановки и удаления колонок по пути `/boards/:boardId/columns`. Их объявляет [BoardColumnsController](../../../apps/api/src/boards/board-columns.controller.ts), входные DTO используют [column.schema.ts](../../../packages/types/src/boards/schemas/column.schema.ts). Поля запросов и различие `targetColumnId` и `targetKey` описаны в [контрактах досок](../boards.md).
+
+[BoardListItemResponseDto](../../../apps/api/src/boards/dto/board-response.dto.ts) описывает поля доски, `columns: BoardColumnResponseDto[]` и `taskCount`. Обновляя контракт, синхронизируйте общие типы, входные DTO и DTO ответов. Учитывайте перечисление цветов, nullable `description` и `archivedAt`, ISO-даты и массив колонок.
+
+В группе `Tasks` находятся `GET /teams/:teamId/projects/:projectId/tasks/board?boardId=UUID` и `PATCH /teams/:teamId/projects/:projectId/tasks/:taskId/move`. Их описывает [TasksController](../../../apps/api/src/tasks/tasks.controller.ts). Чтение возвращает `BoardViewResponseDto`, перемещение — `BoardTaskResponseDto`, конфликт перемещения — `TaskMoveConflictResponseDto`.
+
+После изменения DTO откройте Swagger UI на запущенном API или его `/swagger.json`. Проверьте операции групп `Boards`, `Board columns` и `Tasks`, коды ответов и вложенные схемы колонок и задач.
+
+Условная обязательность `columnSnapshot` и `expectedUpdatedAt` при передаче `columns` проверяется через Zod `superRefine` и может не отражаться в статической OpenAPI-схеме. Проверьте её запросом PATCH доски с `columns` без снимка. Ожидается `400`. Отдельные операции колонок снимок не принимают.
+
+Права, принадлежность проекту и конкурентные изменения проверяйте запросами под подходящими ролями. Поведение ошибок описано в [контрактах досок](../boards.md) и [Tasks](../tasks.md).
+
 ## AuthResponse DTO
 
 ```typescript
