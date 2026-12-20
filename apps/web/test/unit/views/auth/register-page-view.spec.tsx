@@ -3,10 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { RegisterPageView } from '@/views/auth/ui/register-page-view'
 
-const { mockMutateAsync, mockPush, mockIsApiError, mockToastError, mockSearchParamGet } =
+const { mockMutateAsync, mockIsApiError, mockToastError, mockSearchParamGet } =
 	vi.hoisted(() => ({
 		mockMutateAsync: vi.fn(),
-		mockPush: vi.fn(),
 		mockIsApiError: vi.fn(),
 		mockToastError: vi.fn(),
 		mockSearchParamGet: vi.fn(),
@@ -20,7 +19,6 @@ vi.mock('@/shared/api/use-auth', () => ({
 }))
 
 vi.mock('next/navigation', () => ({
-	useRouter: () => ({ push: mockPush }),
 	useSearchParams: () => ({
 		get: mockSearchParamGet,
 	}),
@@ -95,13 +93,19 @@ vi.mock('@/views/auth/model/use-register-form', () => ({
 	}),
 }))
 
+const replaceLocation = vi.fn()
+
 describe('RegisterPageView', () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
+		vi.stubGlobal('location', { replace: replaceLocation })
 		mockSearchParamGet.mockReturnValue(null)
 	})
 
-	afterEach(cleanup)
+	afterEach(() => {
+		cleanup()
+		vi.unstubAllGlobals()
+	})
 
 	it('отображает заголовок формы', () => {
 		render(<RegisterPageView />)
@@ -139,7 +143,7 @@ describe('RegisterPageView', () => {
 		})
 	})
 
-	it('успешный submit — редирект на страницу команд', async () => {
+	it('после успешной авторизации загружает страницу команд с новой сессией', async () => {
 		mockMutateAsync.mockResolvedValue({})
 		render(<RegisterPageView />)
 
@@ -148,7 +152,7 @@ describe('RegisterPageView', () => {
 		)
 
 		await waitFor(() => {
-			expect(mockPush).toHaveBeenCalledWith('/teams')
+			expect(replaceLocation).toHaveBeenCalledWith('/teams')
 		})
 	})
 
@@ -175,5 +179,6 @@ describe('RegisterPageView', () => {
 		await waitFor(() => {
 			expect(mockToastError).toHaveBeenCalledWith('Email уже занят')
 		})
+		expect(replaceLocation).not.toHaveBeenCalled()
 	})
 })
