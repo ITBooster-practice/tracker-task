@@ -77,7 +77,7 @@ vi.mock('@/views/auth/model/use-login-form', () => ({
 				e.preventDefault()
 				fn({ email: 'test@example.com', password: 'password123' })
 			},
-		formState: { isSubmitting: false },
+		formState: { isReady: true, isSubmitting: false },
 		control: {},
 	}),
 }))
@@ -102,10 +102,12 @@ describe('LoginPageView', () => {
 		expect(screen.getByText('Войдите в свой аккаунт')).toBeDefined()
 	})
 
-	it('отображает кнопку входа', () => {
+	it('кнопка входа отправляет форму методом POST', () => {
 		render(<LoginPageView />)
 
-		expect(screen.getByRole('button', { name: 'Войти' })).toBeDefined()
+		const submit = screen.getByRole('button', { name: 'Войти' })
+		expect(submit.closest('form')?.method).toBe('post')
+		expect(submit.hasAttribute('disabled')).toBe(false)
 	})
 
 	it('отображает ссылку на регистрацию', () => {

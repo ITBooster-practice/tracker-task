@@ -88,7 +88,7 @@ vi.mock('@/views/auth/model/use-register-form', () => ({
 					name: 'Иван',
 				})
 			},
-		formState: { isSubmitting: false },
+		formState: { isReady: true, isSubmitting: false },
 		control: {},
 	}),
 }))
@@ -113,10 +113,12 @@ describe('RegisterPageView', () => {
 		expect(screen.getByText('Регистрация')).toBeDefined()
 	})
 
-	it('отображает кнопку регистрации', () => {
+	it('кнопка регистрации отправляет форму методом POST', () => {
 		render(<RegisterPageView />)
 
-		expect(screen.getByRole('button', { name: 'Зарегистрироваться' })).toBeDefined()
+		const submit = screen.getByRole('button', { name: 'Зарегистрироваться' })
+		expect(submit.closest('form')?.method).toBe('post')
+		expect(submit.hasAttribute('disabled')).toBe(false)
 	})
 
 	it('отображает ссылку на страницу входа', () => {

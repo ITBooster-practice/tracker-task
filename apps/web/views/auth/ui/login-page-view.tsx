@@ -35,12 +35,16 @@ function LoginPageView() {
 
 	return (
 		<Form {...form}>
-			<form onSubmit={form.handleSubmit(onSubmit)} className='w-full max-w-sm'>
+			<form
+				method='post'
+				onSubmit={form.handleSubmit(onSubmit)}
+				className='w-full max-w-sm'
+			>
 				<AuthFormLayout
 					title='Войдите в свой аккаунт'
 					footer={
 						<Button
-							disabled={form.formState.isSubmitting}
+							disabled={!form.formState.isReady || form.formState.isSubmitting}
 							type='submit'
 							variant='default'
 							className='w-full'

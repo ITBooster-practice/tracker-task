@@ -209,11 +209,13 @@ export class AuthService {
 		expires: Date,
 		path = '/',
 	) {
+		const dev = isDev(this.configService)
 		res.cookie(name, value, {
 			httpOnly: true,
-			secure: !isDev(this.configService),
-			sameSite: isDev(this.configService) ? 'lax' : 'strict',
-			domain: this.COOKIE_DOMAIN,
+			secure: !dev,
+			sameSite: dev ? 'lax' : 'strict',
+			// В локальной сети браузер привязывает cookie к адресу, по которому открыт dev-сервер.
+			domain: dev && this.COOKIE_DOMAIN === 'localhost' ? undefined : this.COOKIE_DOMAIN,
 			expires,
 			path,
 		})
