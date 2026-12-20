@@ -3,10 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { RegisterPageView } from '@/views/auth/ui/register-page-view'
 
-const { mockMutateAsync, mockPush, mockIsApiError, mockToastError, mockSearchParamGet } =
+const { mockMutateAsync, mockIsApiError, mockToastError, mockSearchParamGet } =
 	vi.hoisted(() => ({
 		mockMutateAsync: vi.fn(),
-		mockPush: vi.fn(),
 		mockIsApiError: vi.fn(),
 		mockToastError: vi.fn(),
 		mockSearchParamGet: vi.fn(),
@@ -20,7 +19,6 @@ vi.mock('@/shared/api/use-auth', () => ({
 }))
 
 vi.mock('next/navigation', () => ({
-	useRouter: () => ({ push: mockPush }),
 	useSearchParams: () => ({
 		get: mockSearchParamGet,
 	}),
@@ -90,18 +88,24 @@ vi.mock('@/views/auth/model/use-register-form', () => ({
 					name: 'Иван',
 				})
 			},
-		formState: { isSubmitting: false },
+		formState: { isReady: true, isSubmitting: false },
 		control: {},
 	}),
 }))
 
+const replaceLocation = vi.fn()
+
 describe('RegisterPageView', () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
+		vi.stubGlobal('location', { replace: replaceLocation })
 		mockSearchParamGet.mockReturnValue(null)
 	})
 
-	afterEach(cleanup)
+	afterEach(() => {
+		cleanup()
+		vi.unstubAllGlobals()
+	})
 
 	it('отображает заголовок формы', () => {
 		render(<RegisterPageView />)
@@ -109,10 +113,12 @@ describe('RegisterPageView', () => {
 		expect(screen.getByText('Регистрация')).toBeDefined()
 	})
 
-	it('отображает кнопку регистрации', () => {
+	it('кнопка регистрации отправляет форму методом POST', () => {
 		render(<RegisterPageView />)
 
-		expect(screen.getByRole('button', { name: 'Зарегистрироваться' })).toBeDefined()
+		const submit = screen.getByRole('button', { name: 'Зарегистрироваться' })
+		expect(submit.closest('form')?.method).toBe('post')
+		expect(submit.hasAttribute('disabled')).toBe(false)
 	})
 
 	it('отображает ссылку на страницу входа', () => {
@@ -139,7 +145,7 @@ describe('RegisterPageView', () => {
 		})
 	})
 
-	it('успешный submit — редирект на страницу команд', async () => {
+	it('после успешной авторизации загружает страницу команд с новой сессией', async () => {
 		mockMutateAsync.mockResolvedValue({})
 		render(<RegisterPageView />)
 
@@ -148,7 +154,7 @@ describe('RegisterPageView', () => {
 		)
 
 		await waitFor(() => {
-			expect(mockPush).toHaveBeenCalledWith('/teams')
+			expect(replaceLocation).toHaveBeenCalledWith('/teams')
 		})
 	})
 
@@ -175,5 +181,6 @@ describe('RegisterPageView', () => {
 		await waitFor(() => {
 			expect(mockToastError).toHaveBeenCalledWith('Email уже занят')
 		})
+		expect(replaceLocation).not.toHaveBeenCalled()
 	})
 })

@@ -4,10 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LoginPageView } from '@/views/auth/ui/login-page-view'
 
 // vi.hoisted — создаёт переменные ДО hoisting vi.mock
-const { mockMutateAsync, mockPush, mockIsApiError, mockToastError, mockSearchParamGet } =
+const { mockMutateAsync, mockIsApiError, mockToastError, mockSearchParamGet } =
 	vi.hoisted(() => ({
 		mockMutateAsync: vi.fn(),
-		mockPush: vi.fn(),
 		mockIsApiError: vi.fn(),
 		mockToastError: vi.fn(),
 		mockSearchParamGet: vi.fn(),
@@ -21,7 +20,6 @@ vi.mock('@/shared/api/use-auth', () => ({
 }))
 
 vi.mock('next/navigation', () => ({
-	useRouter: () => ({ push: mockPush }),
 	useSearchParams: () => ({
 		get: mockSearchParamGet,
 	}),
@@ -79,18 +77,24 @@ vi.mock('@/views/auth/model/use-login-form', () => ({
 				e.preventDefault()
 				fn({ email: 'test@example.com', password: 'password123' })
 			},
-		formState: { isSubmitting: false },
+		formState: { isReady: true, isSubmitting: false },
 		control: {},
 	}),
 }))
 
+const replaceLocation = vi.fn()
+
 describe('LoginPageView', () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
+		vi.stubGlobal('location', { replace: replaceLocation })
 		mockSearchParamGet.mockReturnValue(null)
 	})
 
-	afterEach(cleanup)
+	afterEach(() => {
+		cleanup()
+		vi.unstubAllGlobals()
+	})
 
 	it('отображает заголовок формы', () => {
 		render(<LoginPageView />)
@@ -98,10 +102,12 @@ describe('LoginPageView', () => {
 		expect(screen.getByText('Войдите в свой аккаунт')).toBeDefined()
 	})
 
-	it('отображает кнопку входа', () => {
+	it('кнопка входа отправляет форму методом POST', () => {
 		render(<LoginPageView />)
 
-		expect(screen.getByRole('button', { name: 'Войти' })).toBeDefined()
+		const submit = screen.getByRole('button', { name: 'Войти' })
+		expect(submit.closest('form')?.method).toBe('post')
+		expect(submit.hasAttribute('disabled')).toBe(false)
 	})
 
 	it('отображает ссылку на регистрацию', () => {
@@ -124,14 +130,14 @@ describe('LoginPageView', () => {
 		})
 	})
 
-	it('успешный submit — редирект на страницу команд', async () => {
+	it('после успешной авторизации загружает страницу команд с новой сессией', async () => {
 		mockMutateAsync.mockResolvedValue({})
 		render(<LoginPageView />)
 
 		fireEvent.submit(screen.getByRole('button', { name: 'Войти' }).closest('form')!)
 
 		await waitFor(() => {
-			expect(mockPush).toHaveBeenCalledWith('/teams')
+			expect(replaceLocation).toHaveBeenCalledWith('/teams')
 		})
 	})
 
@@ -156,5 +162,6 @@ describe('LoginPageView', () => {
 		await waitFor(() => {
 			expect(mockToastError).toHaveBeenCalledWith('Неверный логин или пароль')
 		})
+		expect(replaceLocation).not.toHaveBeenCalled()
 	})
 })

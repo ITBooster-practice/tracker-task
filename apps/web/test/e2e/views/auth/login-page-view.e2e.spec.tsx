@@ -5,9 +5,8 @@ import { toast } from '@repo/ui'
 
 import { LoginPageView } from '@/views/auth/ui/login-page-view'
 
-const { mockLoginMutateAsync, mockPush, mockSearchParamGet } = vi.hoisted(() => ({
+const { mockLoginMutateAsync, mockSearchParamGet } = vi.hoisted(() => ({
 	mockLoginMutateAsync: vi.fn(),
-	mockPush: vi.fn(),
 	mockSearchParamGet: vi.fn(),
 }))
 
@@ -19,7 +18,6 @@ vi.mock('@/shared/api/use-auth', () => ({
 }))
 
 vi.mock('next/navigation', () => ({
-	useRouter: () => ({ push: mockPush }),
 	useSearchParams: () => ({
 		get: mockSearchParamGet,
 	}),
@@ -40,16 +38,20 @@ function fillLoginForm({ email, password }: { email: string; password: string })
 	})
 }
 
+const replaceLocation = vi.fn()
+
 describe('LoginPageView e2e', () => {
 	let toastErrorSpy: ReturnType<typeof vi.spyOn>
 
 	beforeEach(() => {
 		vi.clearAllMocks()
+		vi.stubGlobal('location', { replace: replaceLocation })
 		mockSearchParamGet.mockReturnValue(null)
 		toastErrorSpy = vi.spyOn(toast, 'error').mockImplementation(vi.fn())
 	})
 
 	afterEach(() => {
+		vi.unstubAllGlobals()
 		toastErrorSpy.mockRestore()
 		cleanup()
 	})
@@ -76,6 +78,7 @@ describe('LoginPageView e2e', () => {
 
 	it('успешный submit вызывает useLogin с правильными данными', async () => {
 		mockLoginMutateAsync.mockResolvedValue({})
+		mockSearchParamGet.mockReturnValue('/invitations/token-1?autoAccept=1')
 		render(<LoginPageView />)
 
 		fillLoginForm({
@@ -90,6 +93,7 @@ describe('LoginPageView e2e', () => {
 				email: 'user@example.com',
 				password: 'password123',
 			})
+			expect(replaceLocation).toHaveBeenCalledWith('/invitations/token-1?autoAccept=1')
 		})
 	})
 
@@ -110,6 +114,6 @@ describe('LoginPageView e2e', () => {
 		await waitFor(() => {
 			expect(toastErrorSpy).toHaveBeenCalledWith('Неверный логин или пароль')
 		})
-		expect(mockPush).not.toHaveBeenCalled()
+		expect(replaceLocation).not.toHaveBeenCalled()
 	})
 })

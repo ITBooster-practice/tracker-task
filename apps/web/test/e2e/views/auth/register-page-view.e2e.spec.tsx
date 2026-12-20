@@ -3,9 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { RegisterPageView } from '@/views/auth/ui/register-page-view'
 
-const { mockRegisterMutateAsync, mockPush, mockSearchParamGet } = vi.hoisted(() => ({
+const { mockRegisterMutateAsync, mockSearchParamGet } = vi.hoisted(() => ({
 	mockRegisterMutateAsync: vi.fn(),
-	mockPush: vi.fn(),
 	mockSearchParamGet: vi.fn(),
 }))
 
@@ -17,7 +16,6 @@ vi.mock('@/shared/api/use-auth', () => ({
 }))
 
 vi.mock('next/navigation', () => ({
-	useRouter: () => ({ push: mockPush }),
 	useSearchParams: () => ({
 		get: mockSearchParamGet,
 	}),
@@ -54,13 +52,19 @@ function fillRegisterForm({
 	})
 }
 
+const replaceLocation = vi.fn()
+
 describe('RegisterPageView e2e', () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
+		vi.stubGlobal('location', { replace: replaceLocation })
 		mockSearchParamGet.mockReturnValue(null)
 	})
 
-	afterEach(cleanup)
+	afterEach(() => {
+		cleanup()
+		vi.unstubAllGlobals()
+	})
 
 	it('рендерит 4 поля', () => {
 		render(<RegisterPageView />)
@@ -92,6 +96,7 @@ describe('RegisterPageView e2e', () => {
 
 	it('успешный submit вызывает useRegister с правильными данными', async () => {
 		mockRegisterMutateAsync.mockResolvedValue({})
+		mockSearchParamGet.mockReturnValue('/invitations/token-1?autoAccept=1')
 		render(<RegisterPageView />)
 
 		fillRegisterForm({
@@ -110,6 +115,7 @@ describe('RegisterPageView e2e', () => {
 				password: 'password123',
 				confirmPassword: 'password123',
 			})
+			expect(replaceLocation).toHaveBeenCalledWith('/invitations/token-1?autoAccept=1')
 		})
 	})
 
