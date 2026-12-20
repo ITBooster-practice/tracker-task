@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { createProjectSchema } from '@repo/types'
 
@@ -46,11 +46,11 @@ function useCreateProjectForm(): UseCreateProjectFormReturn {
 		}
 	}
 
-	const reset = () => {
+	const reset = useCallback(() => {
 		setNameState('')
 		setDescriptionState('')
 		setSubmitted(false)
-	}
+	}, [])
 
 	return {
 		name,

@@ -51,7 +51,7 @@ function CreateProjectDialog({ teamId, open, onOpenChange }: CreateProjectDialog
 
 	useEffect(() => {
 		if (!open) reset()
-	}, [open])
+	}, [open, reset])
 
 	const handleOpenChange = (nextOpen: boolean) => {
 		onOpenChange(nextOpen)
