@@ -114,6 +114,29 @@ describe('Board data migration (isolated PostgreSQL schemas)', () => {
 		expect(mapping.rows.every((row) => row.matches)).toBe(true)
 	})
 
+	it('сохраняет задачи и их связи со статусами при обновлении до снятия флагов задач и досок', async () => {
+		const before = await legacyTasks()
+		const lastMigration = '20261220010000_retire_tasks_flag'
+		const migrations = readdirSync(migrationsPath)
+			.sort()
+			.filter(
+				(name) =>
+					name >= '20261027010000_backfill_task_board_columns' && name <= lastMigration,
+			)
+		expect(migrations.at(-1)).toBe(lastMigration)
+		for (const name of migrations) await client.query(migrationSql(name))
+
+		// Новые поля версии и типа не должны менять прежние данные задач.
+		expect(await legacyTasks()).toMatchObject(before)
+		const linked = await client.query(`
+			SELECT t.id FROM "Task" t
+			JOIN "BoardColumn" c ON c.id = t."boardColumnId" AND c.key = t.status::text
+			JOIN "Board" b ON b.id = c."boardId" AND b."projectId" = t."projectId"
+			WHERE b."isDefault" AND b."archivedAt" IS NULL
+		`)
+		expect(linked.rows).toHaveLength(before.length)
+	})
+
 	it('can run again without duplicating boards or columns or changing tasks', async () => {
 		await client.query(backfill)
 		const before = await Promise.all([

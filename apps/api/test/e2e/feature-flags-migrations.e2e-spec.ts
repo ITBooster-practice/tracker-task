@@ -8,6 +8,8 @@ const migration = (name: string) =>
 const simplify = migration('20261026000000_simplify_feature_flags')
 const removeTestFlag = migration('20261026010000_remove_unused_test_flag')
 const updateRuntimeFlags = migration('20261030000000_update_runtime_feature_flags')
+const retireBoardsFlag = migration('20261220000000_retire_boards_flag')
+const retireTasksFlag = migration('20261220010000_retire_tasks_flag')
 
 describe('Feature flag data migrations (isolated PostgreSQL schemas)', () => {
 	let client: Client
@@ -31,16 +33,51 @@ describe('Feature flag data migrations (isolated PostgreSQL schemas)', () => {
 		await client.query(simplify)
 		await client.query(removeTestFlag)
 		await client.query(updateRuntimeFlags)
+		await client.query(retireBoardsFlag)
+		await client.query(retireTasksFlag)
 		expect(
 			(await client.query('SELECT key, enabled FROM "FeatureFlag" ORDER BY key')).rows,
 		).toEqual([
 			{ key: 'ai-assistant', enabled: false },
 			{ key: 'backlog', enabled: false },
-			{ key: 'boards', enabled: false },
 			{ key: 'notifications', enabled: false },
-			{ key: 'tasks', enabled: false },
 		])
 	})
+	it.each([true, false])(
+		'сохраняет остальные настройки при удалении флагов досок и задач (tasks = %s)',
+		async (enabled) => {
+			await client.query(simplify)
+			await client.query(removeTestFlag)
+			await client.query(updateRuntimeFlags)
+			await client.query(
+				`UPDATE "FeatureFlag" SET enabled = CASE WHEN key = 'tasks' THEN $1::boolean ELSE NOT $1::boolean END`,
+				[enabled],
+			)
+			const readFlags = async () =>
+				(await client.query<{ key: string }>('SELECT * FROM "FeatureFlag" ORDER BY key'))
+					.rows
+			const readVersion = async () =>
+				(
+					await client.query<{ version: number }>(
+						`SELECT version FROM "FeatureFlagsRevision" WHERE id = 'global'`,
+					)
+				).rows[0].version
+			const before = await readFlags()
+			const version = await readVersion()
+			const afterBoards = before.filter((flag) => flag.key !== 'boards')
+			for (let attempt = 0; attempt < 2; attempt++) {
+				await client.query(retireBoardsFlag)
+				expect(await readFlags()).toEqual(afterBoards)
+				expect(await readVersion()).toBe(version + 1)
+			}
+			const afterTasks = afterBoards.filter((flag) => flag.key !== 'tasks')
+			for (let attempt = 0; attempt < 2; attempt++) {
+				await client.query(retireTasksFlag)
+				expect(await readFlags()).toEqual(afterTasks)
+				expect(await readVersion()).toBe(version + 2)
+			}
+		},
+	)
 	it('removes retired flags, preserves all remaining records and advances the snapshot revision', async () => {
 		await client.query(simplify)
 		await client.query(removeTestFlag)
