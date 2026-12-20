@@ -38,6 +38,6 @@
 		"eslint": "9.39.5",
 		"ts-node": "10.9.2",
 		"typescript": "npm:@typescript/typescript6@6.0.2",
-		"typescript-cli": "npm:typescript@7.0.2"
+		"typescript-cli": "npm:typescript@7.1.2"
 	}
 }
