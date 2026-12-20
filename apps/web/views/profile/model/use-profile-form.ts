@@ -8,18 +8,20 @@ type ProfileFormSource = {
 function useProfileForm(profile?: ProfileFormSource | null) {
 	const [formName, setFormName] = useState('')
 	const [formEmail, setFormEmail] = useState('')
+	const hasProfile = Boolean(profile)
+	const name = profile?.name
+	const email = profile?.email
 
 	useEffect(() => {
-		if (!profile) {
+		if (!hasProfile) {
 			return
 		}
 
-		setFormName(profile.name ?? '')
-		setFormEmail(profile.email ?? '')
-	}, [profile?.email, profile?.name])
+		setFormName(name ?? '')
+		setFormEmail(email ?? '')
+	}, [hasProfile, name, email])
 
-	const isDirty =
-		formName !== (profile?.name ?? '') || formEmail !== (profile?.email ?? '')
+	const isDirty = formName !== (name ?? '') || formEmail !== (email ?? '')
 
 	return {
 		formName,

@@ -1,10 +1,13 @@
 import {
 	mockAcceptMutateAsync,
+	mockInvitationRouterPush,
 	mockInvitationRouterReplace,
+	mockInvitationSearchParamGet,
 	mockInvitationUseMyInvitations,
 	resetInvitationPageViewMocks,
 } from '@/test/mocks/views/invitations/invitation-page-view.mock'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { TEAM_ROLES, type MyInvitation } from '@repo/types'
@@ -48,6 +51,44 @@ describe('InvitationPageView', () => {
 	})
 
 	afterEach(cleanup)
+
+	it('показывает гостю вход и регистрацию с возвратом к приглашению', () => {
+		render(<InvitationPageView hasAuthSession={false} token='token-1' />)
+
+		expect(mockInvitationUseMyInvitations).toHaveBeenCalledWith({ enabled: false })
+		fireEvent.click(screen.getByRole('button', { name: 'Войти' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Зарегистрироваться' }))
+
+		const from = encodeURIComponent('/invitations/token-1?autoAccept=1')
+		expect(mockInvitationRouterPush).toHaveBeenNthCalledWith(1, `/login?from=${from}`)
+		expect(mockInvitationRouterPush).toHaveBeenNthCalledWith(2, `/register?from=${from}`)
+	})
+
+	it('автоматически принимает загруженное приглашение только один раз в StrictMode', async () => {
+		mockInvitationSearchParamGet.mockReturnValue('1')
+
+		render(
+			<StrictMode>
+				<InvitationPageView hasAuthSession token='token-1' />
+			</StrictMode>,
+		)
+
+		await waitFor(() => {
+			expect(mockInvitationRouterReplace).toHaveBeenCalledWith('/teams/team-1/projects')
+		})
+		expect(mockAcceptMutateAsync).toHaveBeenCalledTimes(1)
+		expect(mockAcceptMutateAsync).toHaveBeenCalledWith('token-1')
+	})
+
+	it('не показывает прошлую команду при переходе на недоступное приглашение', () => {
+		const { rerender } = render(<InvitationPageView hasAuthSession token='token-1' />)
+		expect(screen.getByText('Marketing Team')).toBeDefined()
+
+		rerender(<InvitationPageView hasAuthSession token='token-2' />)
+
+		expect(screen.getByText('Приглашение недоступно')).toBeDefined()
+		expect(screen.queryByText('Marketing Team')).toBeNull()
+	})
 
 	it('не показывает empty state во время перехода после принятия приглашения', async () => {
 		let invitations: MyInvitation[] = [createInvitation()]

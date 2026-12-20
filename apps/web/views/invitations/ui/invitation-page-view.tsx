@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { type MyInvitation } from '@repo/types'
 import {
@@ -39,6 +39,11 @@ type InvitationPageViewProps = {
 	token: string
 }
 
+type PendingAction = {
+	type: 'accept' | 'decline'
+	invitation: MyInvitation
+}
+
 const pageShellClassName =
 	'mx-auto flex w-full max-w-[620px] flex-col gap-6 text-foreground'
 const pageHeaderClassName = 'space-y-2 text-center'
@@ -48,9 +53,8 @@ const actionsClassName = 'flex flex-col gap-3 sm:flex-row'
 function InvitationPageView({ hasAuthSession, token }: InvitationPageViewProps) {
 	const router = useRouter()
 	const searchParams = useSearchParams()
-	const [cachedInvitation, setCachedInvitation] = useState<MyInvitation | null>(null)
-	const [hasHandledAutoAccept, setHasHandledAutoAccept] = useState(false)
-	const [activeAction, setActiveAction] = useState<'accept' | 'decline' | null>(null)
+	const autoAcceptedToken = useRef<string | null>(null)
+	const [pendingAction, setPendingAction] = useState<PendingAction | null>(null)
 	const currentInvitationRoute = `${invitationRoutes.token(token)}?${new URLSearchParams({
 		[ROUTE_QUERY_PARAMS.autoAccept]: '1',
 	}).toString()}`
@@ -59,26 +63,25 @@ function InvitationPageView({ hasAuthSession, token }: InvitationPageViewProps) 
 	const declineInvitationMutation = useDeclineInvitation()
 
 	const invitation = invitationsQuery.data?.find((item) => item.token === token) ?? null
-	const displayInvitation = invitation ?? cachedInvitation
+	const activeAction = pendingAction?.invitation.token === token ? pendingAction : null
+	const displayInvitation = invitation ?? activeAction?.invitation
 	const inviterName = displayInvitation
 		? getUserDisplayName(displayInvitation.invitedBy)
 		: null
-	const isAcceptPending = activeAction === 'accept'
-	const isDeclinePending = activeAction === 'decline'
+	const isAcceptPending = activeAction?.type === 'accept'
+	const isDeclinePending = activeAction?.type === 'decline'
 	const isActionPending = activeAction !== null
 	const shouldAutoAccept =
-		searchParams.get(ROUTE_QUERY_PARAMS.autoAccept) === '1' &&
-		hasAuthSession &&
-		!hasHandledAutoAccept
+		searchParams.get(ROUTE_QUERY_PARAMS.autoAccept) === '1' && hasAuthSession
 
-	const handleAcceptInvitation = async () => {
+	const handleAcceptInvitation = async (target: MyInvitation) => {
 		try {
-			setActiveAction('accept')
-			const team = await acceptInvitationMutation.mutateAsync(token)
+			setPendingAction({ type: 'accept', invitation: target })
+			const team = await acceptInvitationMutation.mutateAsync(target.token)
 			toast.success(`${INVITATION_PAGE_TEXT.acceptSuccessPrefix} ${team.name}`)
 			router.replace(teamRoutes.projects(team.id))
 		} catch (error) {
-			setActiveAction(null)
+			setPendingAction(null)
 			if (isApiError(error)) {
 				toast.error(error.message)
 				return
@@ -88,14 +91,14 @@ function InvitationPageView({ hasAuthSession, token }: InvitationPageViewProps) 
 		}
 	}
 
-	const handleDeclineInvitation = async () => {
+	const handleDeclineInvitation = async (target: MyInvitation) => {
 		try {
-			setActiveAction('decline')
-			await declineInvitationMutation.mutateAsync(token)
+			setPendingAction({ type: 'decline', invitation: target })
+			await declineInvitationMutation.mutateAsync(target.token)
 			toast.success(INVITATION_PAGE_TEXT.declineSuccess)
 			router.replace(ROUTES.profile)
 		} catch (error) {
-			setActiveAction(null)
+			setPendingAction(null)
 			if (isApiError(error)) {
 				toast.error(error.message)
 				return
@@ -105,20 +108,22 @@ function InvitationPageView({ hasAuthSession, token }: InvitationPageViewProps) 
 		}
 	}
 
-	useEffect(() => {
-		if (invitation) {
-			setCachedInvitation(invitation)
-		}
-	}, [invitation])
+	const autoAcceptInvitation = useEffectEvent(handleAcceptInvitation)
 
 	useEffect(() => {
-		if (!shouldAutoAccept || invitationsQuery.isLoading || !invitation) {
+		if (
+			!shouldAutoAccept ||
+			invitationsQuery.isLoading ||
+			!invitation ||
+			isActionPending ||
+			autoAcceptedToken.current === token
+		) {
 			return
 		}
 
-		setHasHandledAutoAccept(true)
-		void handleAcceptInvitation()
-	}, [invitation, invitationsQuery.isLoading, shouldAutoAccept])
+		autoAcceptedToken.current = token
+		void autoAcceptInvitation(invitation)
+	}, [invitation, invitationsQuery.isLoading, isActionPending, shouldAutoAccept, token])
 
 	if (!hasAuthSession) {
 		return (
@@ -131,6 +136,7 @@ function InvitationPageView({ hasAuthSession, token }: InvitationPageViewProps) 
 				</header>
 
 				<EmptyState
+					headingLevel='h2'
 					icon={<Mail className='size-8' />}
 					title={INVITATION_PAGE_TEXT.loginTitle}
 					description={INVITATION_PAGE_TEXT.loginDescription}
@@ -151,7 +157,7 @@ function InvitationPageView({ hasAuthSession, token }: InvitationPageViewProps) 
 							</Button>
 						</div>
 					}
-					className='border-border bg-card'
+					className='mx-auto border-border bg-card'
 				/>
 			</div>
 		)
@@ -236,7 +242,7 @@ function InvitationPageView({ hasAuthSession, token }: InvitationPageViewProps) 
 					<div className={actionsClassName}>
 						<Button
 							type='button'
-							onClick={() => void handleAcceptInvitation()}
+							onClick={() => void handleAcceptInvitation(displayInvitation)}
 							disabled={isActionPending}
 							className='flex-1'
 						>
@@ -248,7 +254,7 @@ function InvitationPageView({ hasAuthSession, token }: InvitationPageViewProps) 
 						<Button
 							type='button'
 							variant='outline'
-							onClick={() => void handleDeclineInvitation()}
+							onClick={() => void handleDeclineInvitation(displayInvitation)}
 							disabled={isActionPending}
 							className='flex-1'
 						>
