@@ -197,6 +197,9 @@ Self-hosted трекер, который можно развернуть на с
 - [ShadCN UI](./frontend/shadcn.md)
 - [Layout / навигация](./frontend/layout-navigation.md)
 - [API-интеграция](./frontend/api-integration-pattern.md)
+- [Задачи и канбан-доска](./frontend/tasks.md) — маршруты, фильтры, режимы, кеш и перемещение
+- [Создание, просмотр и редактирование задач](./frontend/task-workflow.md) — формы и серверные фильтры списка
+- [Создание и настройка доски](./frontend/board-settings.md) — колонки, конфликты и архивация
 
 ### Валидация
 
