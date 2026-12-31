@@ -42,7 +42,8 @@ function HomeHeader() {
 						</a>
 					</Button>
 					<Button size='sm' className='h-9 px-4 text-sm font-medium' asChild>
-						<Link href={ROUTES.login}>Войти</Link>
+						{/* При активной сессии /login перенаправляет в приложение. Переход через браузер исключает сбой потока RSC. */}
+						<a href={ROUTES.login}>Войти</a>
 					</Button>
 				</div>
 			</div>

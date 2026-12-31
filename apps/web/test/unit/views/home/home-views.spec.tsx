@@ -16,7 +16,7 @@ vi.mock('next/link', () => ({
 		children,
 		className,
 	}: React.PropsWithChildren<{ href: string; className?: string }>) => (
-		<a href={href} className={className}>
+		<a href={href} className={className} data-next-link=''>
 			{children}
 		</a>
 	),
@@ -78,12 +78,12 @@ describe('HomeHeader', () => {
 		expect(screen.getByText('Сообщество')).toBeDefined()
 	})
 
-	it('рендерит кнопку "Войти" со ссылкой на /login', () => {
+	it('передаёт переход по ссылке «Войти» браузеру', () => {
 		render(<HomeHeader />)
 
 		const loginLink = screen.getByRole('link', { name: /войти/i })
-		expect(loginLink).toBeDefined()
 		expect(loginLink.getAttribute('href')).toBe('/login')
+		expect(loginLink.hasAttribute('data-next-link')).toBe(false)
 	})
 })
 
@@ -104,6 +104,14 @@ describe('HomeFooter', () => {
 
 // ─── HeroSection ─────────────────────────────────────────────────
 describe('HeroSection', () => {
+	it('передаёт переход по ссылке «Попробовать демо» браузеру', () => {
+		render(<HeroSection />)
+
+		const demoLink = screen.getByRole('link', { name: 'Попробовать демо' })
+		expect(demoLink.getAttribute('href')).toBe('/teams')
+		expect(demoLink.hasAttribute('data-next-link')).toBe(false)
+	})
+
 	it('рендерит главный заголовок', () => {
 		render(<HeroSection />)
 

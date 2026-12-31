@@ -27,10 +27,11 @@ function HeroSection() {
 					</p>
 					<div className='flex flex-wrap items-center justify-center gap-4'>
 						<Button size='lg' className='h-12 px-8 text-[15px]' asChild>
-							<Link href={heroActions.primary.href}>
+							{/* Гостя сервер перенаправляет на вход. Как и в шапке, оставляем переход браузеру. */}
+							<a href={heroActions.primary.href}>
 								<Play className='h-4 w-4' />
 								{heroActions.primary.label}
-							</Link>
+							</a>
 						</Button>
 						<Button variant='outline' size='lg' className='h-12 px-8 text-[15px]' asChild>
 							<Link href={heroActions.secondary.href}>
